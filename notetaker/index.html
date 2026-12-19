@@ -207,6 +207,7 @@ button.tm{color:var(--blue)}
   <div class="ttl" id="liveTitle"></div>
   <div class="barBtns"><button id="pauseBtn">Pause</button><button class="dark" id="stopBtn">Stop</button></div>
  </div></div>
+ <div class="pad" id="resumeBar" hidden><div class="wrap box" style="border-left:6px solid var(--amber);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px"><b>Recording is on hold.</b> Your phone paused the microphone.</span><button class="pri" id="resumeBtn">Tap to keep recording</button></div></div>
  <div class="pad"><div class="wrap liveGrid">
   <section>
    <div class="tl" id="liveTl"><div class="empty" id="liveEmpty">Listening. Speech, slides, flags and notes will appear here as they happen.</div></div>
@@ -261,8 +262,18 @@ button.tm{color:var(--blue)}
    <button id="copyBtn">Copy notes</button>
   </div>
   <label class="chk"><input type="checkbox" id="incFull"> Include the untrimmed audio in the package</label>
+  <div class="box" id="asrBox" style="border-left:6px solid var(--blue)">
+   <b>Transcript</b>
+   <p class="small" id="asrMsg">Turn the recording into text on this device. Nothing is uploaded. The first run downloads a speech model once; after that it works offline.</p>
+   <div class="row2" style="max-width:640px;align-items:end">
+    <div><label class="f" for="asrModel">Accuracy</label><select id="asrModel"><option value="Xenova/whisper-tiny.en">Fast (about 40 MB download)</option><option value="Xenova/whisper-base.en">More accurate (about 80 MB, slower)</option><option value="Xenova/whisper-base">Other languages (about 80 MB)</option></select></div>
+    <div><button class="dark" id="asrBtn" style="width:100%">Transcribe recording</button></div>
+   </div>
+   <div class="meter" id="asrBarW" hidden style="max-width:640px;margin-top:12px;height:12px"><div id="asrBar" style="background:var(--blue)"></div></div>
+   <p class="hint" id="asrHint" hidden>Keep this screen open while it works. It takes roughly a quarter to half of the recording's length on a phone.</p>
+  </div>
   <div class="box next" id="nextBox">
-   <b>Next:</b> download the package, attach it in a chat with Claude, and say <i>"curate my notes."</i> Fill in any blank responses first. Each one has a clip so you can listen back.
+   <b>Next:</b> transcribe the recording, then download the package, attach it in a chat with Claude, and say <i>"curate my notes."</i> Fill in any blank responses first. Each one has a clip so you can listen back.
   </div>
   <div class="box" id="kmBox" hidden><b>Key moments</b><div class="kmList" id="kmList"></div></div>
  </div></section>
@@ -294,30 +305,37 @@ function toast(msg,ms=2600){const t=document.createElement('div');t.className='t
 function show(v){for(const id of ['home','live','review'])$('#'+id).hidden=id!==v;window.scrollTo(0,0)}
 
 /* ---------- storage ---------- */
-let db;
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('xiii-notetaker',1);
+let db=null,dbP=null;
+const idb=()=>dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('xiii-notetaker',1);
  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('sessions',{keyPath:'id'});d.createObjectStore('pcm',{keyPath:['sid','i']});d.createObjectStore('images',{keyPath:'id'}).createIndex('sid','sid')};
- r.onsuccess=()=>res(db=r.result);r.onerror=()=>rej(r.error)});
-function tx(st,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(st,mode);let out;const q=fn(t.objectStore(st));if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})}
+ r.onsuccess=()=>{db=r.result;db.onclose=()=>{db=null;dbP=null};db.onversionchange=()=>{db.close();db=null;dbP=null};res(db)};
+ r.onerror=()=>{dbP=null;rej(r.error)}}));
+const dead=e=>e&&(e.name==='InvalidStateError'||e.name==='UnknownError'||/clos/i.test(e.message||''));
+function rawTx(st,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(st,mode);let out;const q=fn(t);if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})}
+async function txm(st,mode,fn){for(let n=0;;n++){try{if(!db)await idb();return await rawTx(st,mode,fn)}catch(e){if(n<3&&dead(e)){db=null;dbP=null;await new Promise(r=>setTimeout(r,150*(n+1)));continue}throw e}}}
+const tx=(st,mode,fn)=>txm(st,mode,t=>fn(t.objectStore(st)));
 const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k));
 const all=st=>tx(st,'readonly',s=>s.getAll());
 const pcmRange=sid=>IDBKeyRange.bound([sid,0],[sid,1e9]);
 const pcmAll=sid=>tx('pcm','readonly',s=>s.getAll(pcmRange(sid)));
 const imgsFor=sid=>tx('images','readonly',s=>s.index('sid').getAll(sid));
-function delSession(sid){return new Promise((res,rej)=>{const t=db.transaction(['sessions','pcm','images'],'readwrite');
+const delSession=sid=>txm(['sessions','pcm','images'],'readwrite',t=>{
  t.objectStore('sessions').delete(sid);t.objectStore('pcm').delete(pcmRange(sid));
- const c=t.objectStore('images').index('sid').openCursor(sid);c.onsuccess=()=>{const cur=c.result;if(cur){cur.delete();cur.continue()}};
- t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+ const c=t.objectStore('images').index('sid').openCursor(sid);c.onsuccess=()=>{const cur=c.result;if(cur){cur.delete();cur.continue()}}});
 
 let S=null, saveT=null;
-const save=()=>S&&put('sessions',S).catch(e=>toast('Could not save: '+e.message));
+let saveErrAt=0;
+const save=()=>S&&put('sessions',S).catch(e=>{if(Date.now()-saveErrAt>15000){saveErrAt=Date.now();toast('Saving is having trouble. It will keep retrying: '+e.message,5000)}saveSoon()});
 const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(save,800)};
 
 /* ---------- home ---------- */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1};
 function initHome(){
  const isAndroid=/Android/i.test(navigator.userAgent);
+ if(IOS&&SRC){$('#fLive').checked=false;$('#srHint').textContent="On iPhone and iPad, live transcription takes over the microphone and the recording comes out silent, so it's off. You'll transcribe the audio on this device after class instead.";return}
  if(!SRC){$('#fLive').checked=false;$('#fLive').disabled=true;$('#srHint').textContent="This browser can't transcribe live. Audio, slides and flags still work. Chrome, Edge or Safari can transcribe."}
  else if(isAndroid){$('#srHint').textContent='On Android, live transcription can take over the microphone. If recording sounds empty, turn it off and rely on the audio.'}
 }
@@ -360,14 +378,40 @@ $('#newForm').addEventListener('submit',async e=>{e.preventDefault();
 let ctx,stream,proc,acc=new Float32Array(0),pos=0,pend=[],pendN=0,frameBuf=new Float32Array(FR),frameN=0,paused=false,recog=null,wake=null,tick=null,lastDb=-90;
 const tNow=()=>S.samples/SR*1000;
 function pushFrame(){let s=0;for(let i=0;i<FR;i++)s+=frameBuf[i]*frameBuf[i];const d=20*Math.log10(Math.sqrt(s/FR)+1e-7);S.frames.push(Math.round(d*10));lastDb=d;frameN=0}
-async function flushPcm(){if(!pendN)return;const a=new Int16Array(pendN);let o=0;for(const p of pend){a.set(p,o);o+=p.length}pend=[];pendN=0;
- const i=S.chunks++;await put('pcm',{sid:S.id,i,d:a.buffer}).catch(e=>toast('Storage full? '+e.message,5000));save()}
+let retryQ=[];
+async function flushPcm(){if(pendN){const a=new Int16Array(pendN);let o=0;for(const p of pend){a.set(p,o);o+=p.length}pend=[];pendN=0;retryQ.push({sid:S.id,i:S.chunks++,d:a.buffer})}
+ while(retryQ.length){try{await put('pcm',retryQ[0]);retryQ.shift()}catch(e){if(Date.now()-saveErrAt>15000){saveErrAt=Date.now();toast('Audio is being held in memory until storage is back: '+e.message,5000)}break}}
+ save()}
+let srcNode=null,lpNode=null,lastSamples=0,stallN=0,fixing=false,lastFix=0;
+function attachMic(st){const tr=st.getAudioTracks()[0];if(!tr)return;
+ try{srcNode?.disconnect()}catch{}
+ const old=stream;stream=new MediaStream([tr]);srcNode=ctx.createMediaStreamSource(stream);srcNode.connect(lpNode);
+ if(old&&old!==st)old.getAudioTracks().forEach(t=>{if(t!==tr)t.stop()});
+ tr.onended=()=>fixMic('ended')}
+async function fixMic(why){
+ if(fixing||!S||S.status!=='recording'||paused||Date.now()-lastFix<4000)return;fixing=true;lastFix=Date.now();
+ try{if(ctx.state!=='running')await ctx.resume().catch(()=>{});
+  const tr=stream?.getAudioTracks()[0];
+  if(!tr||tr.readyState==='ended'||tr.muted||why==='silent'){
+   const keepVideo=camStream&&camStream.getVideoTracks()[0]?.readyState==='live'&&camMode==='camera';
+   const st=await navigator.mediaDevices.getUserMedia(keepVideo?{audio:AUDIO_C,video:camConstraints}:{audio:AUDIO_C});
+   attachMic(st);
+   if(keepVideo){camStream.getVideoTracks().forEach(t=>t.stop());camStream=new MediaStream(st.getVideoTracks());$('#camVid').srcObject=camStream}
+   addEvent({kind:'sys',t:tNow(),text:'Microphone reconnected'})}
+  $('#resumeBar').hidden=ctx.state==='running';
+ }catch(e){$('#resumeBar').hidden=false}
+ fixing=false}
+function watchdog(){if(!S||S.status!=='recording'||paused||document.visibilityState!=='visible')return;
+ if(S.samples===lastSamples){if(++stallN>=2)fixMic('stall')}else stallN=0;lastSamples=S.samples;
+ const tr=stream?.getAudioTracks()[0];if(!tr||tr.readyState==='ended'||tr.muted)fixMic('track');
+ const f=S.frames,n=f.length;if(n>80&&Date.now()-(watchdog.s||0)>30000){let z=true;for(let i=n-80;i<n;i++)if(f[i]>-1300){z=false;break}if(z){watchdog.s=Date.now();lastFix=0;fixMic('silent')}}}
 async function startRec(){
- stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}});
- ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
- const src=ctx.createMediaStreamSource(stream),lp=ctx.createBiquadFilter(),mute=ctx.createGain();
- lp.type='lowpass';lp.frequency.value=7000;mute.gain.value=0;
- proc=ctx.createScriptProcessor(4096,1,1);src.connect(lp);lp.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+ const st=await navigator.mediaDevices.getUserMedia({audio:AUDIO_C});
+ ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume().catch(()=>{});
+ lpNode=ctx.createBiquadFilter();const mute=ctx.createGain();
+ lpNode.type='lowpass';lpNode.frequency.value=7000;mute.gain.value=0;
+ proc=ctx.createScriptProcessor(4096,1,1);lpNode.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+ stream=null;attachMic(st);
  const ratio=ctx.sampleRate/SR;acc=new Float32Array(0);pos=0;pend=[];pendN=0;frameN=0;paused=false;
  proc.onaudioprocess=e=>{if(paused||!S)return;const inp=e.inputBuffer.getChannelData(0);
   const a=new Float32Array(acc.length+inp.length);a.set(acc);a.set(inp,acc.length);
@@ -381,7 +425,7 @@ async function startRec(){
  enterLive();
 }
 function enterLive(){
- show('live');$('#liveTitle').textContent=S.title;$('#liveTl').innerHTML='<div class="empty" id="liveEmpty">Listening. Speech, slides, flags and notes will appear here as they happen.</div>';
+ show('live');clearInterval(enterLive.w);enterLive.w=setInterval(watchdog,1500);$('#liveTitle').textContent=S.title;$('#liveTl').innerHTML='<div class="empty" id="liveEmpty">Listening. Speech, slides, flags and notes will appear here as they happen.</div>';
  $('#tags').innerHTML=(TYPES[S.type]||TYPES.general).tags.map(t=>`<button class="sm${t===Q_TAG?' q':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
  slideN=0;$('#slideCount').textContent='No slides yet. You can also paste a screenshot.';
  setRecUI();tick=setInterval(()=>{$('#clock').textContent=fmt(tNow());$('#meter').style.width=Math.max(0,Math.min(100,(lastDb+60)*1.8))+'%'},250);
@@ -389,7 +433,8 @@ function enterLive(){
 }
 function setRecUI(){const r=$('#recState');r.className='rec '+(paused?'paused':'recording');$('#pauseBtn').textContent=paused?'Resume':'Pause'}
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.status==='recording'&&!$('#live').hidden){keepAwake();ctx?.resume?.()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.status==='recording'&&!$('#live').hidden){keepAwake();lastFix=0;setTimeout(()=>fixMic('return'),400);flushPcm()}});
+$('#resumeBtn').onclick=async()=>{lastFix=0;try{await ctx.resume()}catch{}await fixMic('tap');if(ctx.state==='running')$('#resumeBar').hidden=true};
 window.addEventListener('beforeunload',e=>{if(S&&S.status==='recording'&&!$('#live').hidden){e.preventDefault();e.returnValue=''}});
 
 $('#pauseBtn').onclick=()=>{paused=!paused;S.status=paused?'paused':'recording';
@@ -397,7 +442,7 @@ $('#pauseBtn').onclick=()=>{paused=!paused;S.status=paused?'paused':'recording';
  if(paused){try{recog?.stop()}catch{}}else{ctx.resume();startRecog()}setRecUI();save()};
 $('#stopBtn').onclick=async()=>{
  if(!$('#stopBtn').dataset.armed){const b=$('#stopBtn');b.dataset.armed=1;b.textContent='Tap to confirm';b.classList.replace('dark','pri');setTimeout(()=>{delete b.dataset.armed;b.textContent='Stop';b.classList.replace('pri','dark')},3500);return}
- paused=true;clearInterval(tick);try{recog?.stop()}catch{}recog=null;
+ paused=true;clearInterval(tick);clearInterval(enterLive.w);try{recog?.stop()}catch{}recog=null;
  await flushPcm();try{proc.disconnect()}catch{}stream.getTracks().forEach(t=>t.stop());ctx.close?.();
  stopCam();try{wake?.release()}catch{}
  S.status='done';S.ended=Date.now();await save();openReview(S.id);
@@ -459,9 +504,12 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!S)return;
 });
 
 /* ---------- slides ---------- */
-let camStream=null,autoI=null,slideN=0,prevSig=null,lastSig=null,stable=0;
-async function storeSlide(blob,t){const id=uid();await put('images',{id,sid:S.id,blob});slideN=S.events.filter(e=>e.kind==='slide').length+1;
- addEvent({kind:'slide',t:t??tNow(),img:id,n:slideN});$('#slideCount').textContent=`${slideN} slide${slideN>1?'s':''} captured.`;
+let camStream=null,camMode=null,autoI=null,slideN=0,prevSig=null,lastSig=null,stable=0;
+const camConstraints={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
+async function storeSlide(blob,t){const id=uid();
+ try{await put('images',{id,sid:S.id,blob})}catch(e){toast("Couldn't save that slide: "+e.message+'. Try again.',5000);return}
+ slideN=S.events.filter(e=>e.kind==='slide').length+1;
+ addEvent({kind:'slide',t:t??tNow(),img:id,n:slideN});$('#slideCount').textContent=`${slideN} slide${slideN>1?'s':''} saved.`;toast(`Slide ${slideN} saved`,1400);
  const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')))}
 function frameBlob(v){const w=v.videoWidth,h=v.videoHeight;if(!w)return Promise.resolve(null);const sc=Math.min(1,1920/w);const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
  c.getContext('2d').drawImage(v,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
@@ -470,9 +518,12 @@ function sig(v){const c=sig.c||(sig.c=document.createElement('canvas'));c.width=
 const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length};
 async function openCam(mode){
  stopCam();
- try{camStream=mode==='screen'?await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5},audio:false})
-  :await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
- catch(e){toast(mode==='screen'?'Screen capture was not started.':'Camera unavailable: '+(e.message||e.name),4000);return}
+ try{if(mode==='screen')camStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5},audio:false});
+  else{// one request for camera + mic: iPhone silences the first mic if a second capture starts on its own
+   const st=await navigator.mediaDevices.getUserMedia({audio:AUDIO_C,video:camConstraints});
+   attachMic(st);camStream=new MediaStream(st.getVideoTracks())}}
+ catch(e){toast(mode==='screen'?'Screen capture was not started.':'Camera unavailable: '+(e.message||e.name),4000);lastFix=0;fixMic('cam');return}
+ camMode=mode;
  const v=$('#camVid');v.srcObject=camStream;v.play?.().catch(()=>{});
  $('#camWrap').hidden=false;$('#camStart').hidden=true;$('#camLive').hidden=false;$('#autoWrap').hidden=false;
  $('#autoSnap').checked=mode==='screen';camStream.getVideoTracks()[0].onended=stopCam;
@@ -481,14 +532,14 @@ async function openCam(mode){
   if(prevSig&&diff(s,prevSig)<5)stable++;else stable=0;prevSig=s;
   if(stable>=2&&(!lastSig||diff(s,lastSig)>14)){lastSig=s;stable=0;const b=await frameBlob(v);if(b)storeSlide(b)}},1200);
 }
-function stopCam(){clearInterval(autoI);autoI=null;camStream?.getTracks().forEach(t=>t.stop());camStream=null;
+function stopCam(){clearInterval(autoI);autoI=null;camStream?.getVideoTracks().forEach(t=>t.stop());camStream=null;camMode=null;
  const v=$('#camVid');if(v)v.srcObject=null;$('#camWrap').hidden=true;$('#camStart').hidden=false;$('#camLive').hidden=true;$('#autoWrap').hidden=true}
 $('#camBtn').onclick=()=>openCam('camera');
 $('#scrBtn').onclick=()=>{if(!navigator.mediaDevices?.getDisplayMedia){toast('Screen capture works on a computer browser. Use Camera instead.',4000);return}openCam('screen')};
 $('#camOff').onclick=stopCam;
 $('#snapBtn').onclick=async()=>{const v=$('#camVid');const t=tNow();const b=await frameBlob(v);if(b){lastSig=sig(v);storeSlide(b,t)}};
-$('#upBtn').onclick=()=>$('#upIn').click();
-$('#upIn').onchange=async e=>{const t=tNow();for(const f of e.target.files)await storeSlide(f,t);e.target.value=''};
+$('#upBtn').onclick=()=>{if(IOS&&S?.status==='recording')toast('Tip: the Camera button keeps recording smoother. The photo picker can pause the mic for a moment.',3500);$('#upIn').click()};
+$('#upIn').onchange=async e=>{const t=tNow(),fs=[...e.target.files];e.target.value='';await new Promise(r=>setTimeout(r,300));for(const f of fs)await storeSlide(f,t);lastFix=0;fixMic('return')};
 document.addEventListener('paste',async e=>{if($('#live').hidden||!S)return;for(const it of e.clipboardData?.items||[]){if(it.type.startsWith('image/')){const f=it.getAsFile();if(f)await storeSlide(f)}}});
 
 /* ---------- review: analysis ---------- */
@@ -560,6 +611,43 @@ async function openReview(id){
  if(S.status!=='done'){S.samples=tot;S.frames=S.frames.slice(0,Math.ceil(tot/FR));S.status='done';S.recovered=true;await save();toast('Recovered everything saved up to the interruption.',4000)}
  process();
 }
+/* ---------- after-class transcription (Whisper, on device) ---------- */
+let asr=null,asrName=null,asrRunning=false;
+function unmap(cms){const s=cms*SR/1000;let c=0;for(const[a,b]of A.keep){if(s<=c+(b-a))return(a+(s-c))/SR*1000;c+=b-a}return S.samples/SR*1000}
+async function runAsr(){
+ if(asrRunning)return;const model=$('#asrModel').value;
+ const prev=S.events.filter(e=>e.kind==='speech'&&!e.del);
+ const btn=$('#asrBtn');
+ if(prev.length&&!S.asrPartial&&!btn.dataset.armed){btn.dataset.armed=1;btn.textContent='Replace current transcript?';setTimeout(()=>{delete btn.dataset.armed;btn.textContent='Transcribe recording'},4000);return}
+ delete btn.dataset.armed;asrRunning=true;btn.disabled=true;$('#asrBarW').hidden=false;$('#asrHint').hidden=false;keepAwake();
+ const msg=t=>$('#asrMsg').textContent=t,bar=f=>$('#asrBar').style.width=Math.round(f*100)+'%';
+ try{
+  if(!asr||asrName!==model){msg('Loading the speech model…');bar(0);
+   const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
+   T.env.allowLocalModels=false;const files={};
+   asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const[a,b]of Object.values(files)){l+=a;t+=b}bar(l/t);msg(`Downloading the speech model… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}}});
+   asrName=model}
+  const cond=cut(A.keep),total=cond.length,PIECE=SR*120;
+  let start=S.asrPartial&&S.asrModel===model&&S.asrSens===S.sens?S.asrDone||0:0;
+  if(!start){for(const e of S.events)if(e.kind==='speech'&&!e.del){e.del=true;delete S.edits[e.id]}S.asrDone=0}
+  S.asrPartial=true;S.asrModel=model;S.asrSens=S.sens;await save();
+  const t0=Date.now(),startAt=start;
+  for(let off=start;off<total;off+=PIECE){
+   const end=Math.min(total,off+PIECE),f=new Float32Array(end-off);for(let i=0;i<f.length;i++)f[i]=cond[off+i]/32768;
+   const opts={return_timestamps:true,chunk_length_s:30,stride_length_s:5};if(!model.endsWith('.en')&&S.lang)opts.language=S.lang.slice(0,2);
+   const out=await asr(f,opts);
+   for(const c of out.chunks||[{text:out.text,timestamp:[0,(end-off)/SR]}]){const txt=(c.text||'').trim();if(!txt||/^\[.*\]$|^\(.*\)$/.test(txt))continue;
+    const cms=(off/SR+(c.timestamp?.[0]||0))*1000;S.events.push({id:uid(),at:Date.now(),kind:'speech',src:'asr',t:Math.round(unmap(cms)),text:txt,q:isQ(txt)})}
+   S.asrDone=end;await save();
+   const done=(end-startAt)/(total-startAt),el=(Date.now()-t0)/1000,left=done>0?el/done-el:0;
+   bar(end/total);msg(`Transcribing… ${fmt(end/SR*1000)} of ${fmt(total/SR*1000)}${done>.05?` · about ${Math.max(1,Math.round(left/60))} min left`:''}`);
+  }
+  S.asrPartial=false;S.events.sort((a,b)=>a.t-b.t);await save();
+  msg('Transcript done. Questions and blank responses were updated.');process();
+ }catch(e){msg((S.asrPartial?'Transcription paused. Tap the button to pick up where it left off. ':'')+"Couldn't transcribe: "+(e.message||e));}
+ asrRunning=false;btn.disabled=false;btn.textContent=S.asrPartial?'Continue transcribing':'Transcribe recording';$('#asrHint').hidden=true;try{wake?.release()}catch{}
+}
+$('#asrBtn').onclick=runAsr;
 function process(){
  $('#rStatus').textContent='Trimming dead air…';
  A=analyze();const cond=cut(A.keep);
@@ -568,10 +656,14 @@ function process(){
  const st=[[fmt(full),'recorded'],[fmt(cd),'after trimming'],[full?Math.round((1-cd/full)*100)+'%':'0%','dead air removed'],
   [ev.filter(e=>e.kind==='slide').length,'slides'],[ev.filter(e=>e.kind==='flag').length,'key moments'],[A.gaps.length,'responses to fill in']];
  $('#rStats').innerHTML=st.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
- $('#rStatus').textContent=S.live===false&&!S.events.some(e=>e.kind==='speech')?'No live transcript for this session. The trimmed audio and your flags are all here.':'';
+ $('#rStatus').textContent='';
  renderReview();
 }
 function renderReview(){
+ const hasSp=S.events.some(e=>e.kind==='speech'&&!e.del);
+ if(!asrRunning){$('#asrBtn').textContent=S.asrPartial?'Continue transcribing':hasSp?'Transcribe again':'Transcribe recording';
+  $('#asrMsg').textContent=S.asrPartial?`Transcription stopped part way (${fmt((S.asrDone||0)/SR*1000)} done). Tap to continue.`:hasSp?(S.events.some(e=>e.src==='asr')?'This session has an on-device transcript. Click any line below to correct it.':'This session has a live transcript. You can make a more complete one from the audio.'):'Turn the recording into text on this device. Nothing is uploaded. The first run downloads a speech model once; after that it works offline.';
+  $('#asrBarW').hidden=!S.asrPartial;if(S.asrPartial&&A)$('#asrBar').style.width=Math.round((S.asrDone||0)/Math.max(1,A.keep.reduce((t,[a,b])=>t+b-a,0))*100)+'%'}
  const its=items(),tl=$('#revTl');
  tl.innerHTML=its.length?its.map(e=>itemHTML(e)).join(''):'<div class="empty">Nothing was captured besides audio. Use the player above.</div>';
  fillThumbs(tl);
