@@ -153,6 +153,57 @@ button.tm{color:var(--blue)}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .lb img{max-width:100%;max-height:100%;border-radius:8px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--track);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;z-index:70;max-width:calc(100vw - 32px)}
+
+.tabs{display:flex;gap:6px;margin-top:22px;border-bottom:2px solid var(--line)}
+.tab{border-radius:10px 10px 0 0;background:none;border-bottom:4px solid transparent;margin-bottom:-2px;color:var(--mute)}
+.tab.on{border-bottom-color:var(--track);color:var(--ink)}
+.steps{list-style:none;padding:0;margin:10px 0 4px;display:grid;gap:4px}
+.steps li{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--mute)}
+.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:3px solid var(--line);flex:none;box-sizing:border-box}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now::before{border-color:var(--blue);border-top-color:transparent;animation:spin 1s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--green);border-color:var(--green)}
+.steps li.fail{color:var(--red)}.steps li.fail::before{background:var(--red);border-color:var(--red)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.steps li.now::before{animation:none}}
+.qban{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:light-dark(#e8f0ff,#12203a);border-left:6px solid var(--blue);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.it.answer{--c:var(--green)}.it.answer .lbl{color:var(--green)}
+.auto{font-size:12px;font-weight:700;background:var(--panel);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.heard{font-size:14px;color:var(--mute);margin-top:4px}
+details summary{cursor:pointer;min-height:32px}
+</style>
+<style id="studyCss">
+.sheet{max-width:780px;margin:0 auto;font:16px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.sheet h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;font-weight:800}
+.sheet .smeta{color:var(--mute);margin:0 0 18px;font-size:15px}
+.sheet h2{font-size:21px;font-weight:800;margin:30px 0 10px;padding-left:12px;border-left:6px solid var(--c,var(--blue))}
+.sheet h2.s-sum{--c:var(--track)}.sheet h2.s-key{--c:var(--red)}.sheet h2.s-qa{--c:var(--green)}.sheet h2.s-todo{--c:var(--amber)}.sheet h2.s-def{--c:var(--blue)}
+.sheet h3{font-size:17px;font-weight:700;margin:18px 0 6px}
+.sheet h3 .sub{font-weight:500;color:var(--mute)}
+.sheet ul{padding-left:22px;margin:6px 0}.sheet li{margin:6px 0}
+.sheet .tm{font:700 12px/1 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--panel);color:var(--blue);border:0;border-radius:6px;padding:4px 7px;min-height:0;margin-left:4px;vertical-align:1px}
+.sheet .kp li b{color:var(--red)}
+.sheet .qa{margin:0}.sheet .qa dt{font-weight:700;margin-top:12px}.sheet .qa dd{margin:4px 0 0;padding-left:12px;border-left:3px solid var(--green)}
+.sheet .qa dd.none{color:var(--mute);border-left-style:dashed}
+.sheet .flagq{font-size:12px;font-weight:700;color:var(--red);margin-left:6px}
+.sheet .topic .tb{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start}
+.sheet .topic .tb.noimg{grid-template-columns:minmax(0,1fr)}
+@media(max-width:520px){.sheet .topic .tb{grid-template-columns:minmax(0,1fr)}.sheet .sthumb{max-width:260px}}
+.sheet .sthumb{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+.sheet .terms{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}.sheet .terms li{margin:0;border:2px solid var(--line);border-radius:999px;padding:1px 12px;font-weight:600}
+.sheet .note{background:var(--panel);border-radius:12px;padding:12px 14px;color:var(--mute)}
+.sheet .sfoot{color:var(--mute);font-size:13px;margin-top:34px;border-top:1px solid var(--line);padding-top:10px}
+.sheet .q-auto{font-size:12px;color:var(--mute);margin-left:4px}
+@media print{
+ @page{margin:14mm}
+ html,body{background:#fff!important;color:#000!important}
+ .noprint,#home,#live,.toast,.flash,.lb,#tlView{display:none!important}
+ #review,#study{display:block!important;padding:0!important}
+ .sheet{max-width:none;font-size:11pt;line-height:1.45;--ink:#000;--mute:#555;--panel:#fff;--line:#ccc}
+ .sheet h1{font-size:22pt}.sheet h2{font-size:14pt;margin:16pt 0 6pt;break-after:avoid}
+ .sheet .topic,.sheet .qa dt,.sheet .qa dd{break-inside:avoid}
+ .sheet .tm{color:#555;background:none;padding:0}
+ .sheet .sthumb{width:120px}.sheet .topic .tb{grid-template-columns:120px minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -210,6 +261,7 @@ button.tm{color:var(--blue)}
  <div class="pad" id="resumeBar" hidden><div class="wrap box" style="border-left:6px solid var(--amber);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px"><b>Recording is on hold.</b> Your phone paused the microphone.</span><button class="pri" id="resumeBtn">Tap to keep recording</button></div></div>
  <div class="pad"><div class="wrap liveGrid">
   <section>
+   <div class="qban" id="qBan" hidden><b>Question detected.</b><span>Listening for the answer… <span id="qLeft"></span></span></div>
    <div class="tl" id="liveTl"><div class="empty" id="liveEmpty">Listening. Speech, slides, flags and notes will appear here as they happen.</div></div>
    <div class="interim" id="interim"></div>
   </section>
@@ -243,47 +295,49 @@ button.tm{color:var(--blue)}
 
 <!-- REVIEW -->
 <main id="review" hidden>
- <section class="rhead pad"><div class="wrap">
+ <section class="rhead pad noprint"><div class="wrap">
   <button class="sm" id="backBtn">All sessions</button>
   <div class="rtitle" id="rTitle" contenteditable="plaintext-only" spellcheck="false" style="margin-top:14px"></div>
   <div class="muted" id="rSub"></div>
   <div class="stats" id="rStats"></div>
-  <div class="status" id="rStatus"></div>
-  <div class="row2" style="max-width:640px">
-   <div><label class="f" for="sens">Dead-air trimming</label>
-    <select id="sens"><option value="gentle">Gentle: keep soft sounds</option><option value="normal">Normal</option><option value="aggressive">Aggressive: cut more</option></select></div>
-   <div><label class="f" for="clipLen">Key-moment clip length</label>
-    <select id="clipLen"><option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option></select></div>
+  <div class="box" id="pipe" hidden style="border-left:6px solid var(--blue)">
+   <b id="pipeHead">Finishing your notes</b>
+   <ol class="steps" id="steps"></ol>
+   <div class="meter" style="max-width:640px;height:12px;margin-top:6px"><div id="pipeBar" style="background:var(--blue)"></div></div>
+   <p class="hint" id="pipeMsg">Keep this screen open. You can read the notes as they fill in.</p>
+   <button class="sm" id="pipeRetry" hidden>Try the missing steps again</button>
   </div>
   <div class="exp">
-   <button class="pri" id="zipBtn">Download package (.zip)</button>
-   <button id="mdBtn">Notes only (.md)</button>
-   <button id="wavBtn">Trimmed audio (.wav)</button>
-   <button id="copyBtn">Copy notes</button>
+   <button class="pri" id="pdfBtn">Save study notes as PDF</button>
+   <button class="dark" id="zipBtn">Save ZIP</button>
+   <button id="shareBtn">Share notes</button>
   </div>
-  <label class="chk"><input type="checkbox" id="incFull"> Include the untrimmed audio in the package</label>
-  <div class="box" id="asrBox" style="border-left:6px solid var(--blue)">
-   <b>Transcript</b>
-   <p class="small" id="asrMsg">Turn the recording into text on this device. Nothing is uploaded. The first run downloads a speech model once; after that it works offline.</p>
-   <div class="row2" style="max-width:640px;align-items:end">
-    <div><label class="f" for="asrModel">Accuracy</label><select id="asrModel"><option value="Xenova/whisper-tiny.en">Fast (about 40 MB download)</option><option value="Xenova/whisper-base.en">More accurate (about 80 MB, slower)</option><option value="Xenova/whisper-base">Other languages (about 80 MB)</option></select></div>
-    <div><button class="dark" id="asrBtn" style="width:100%">Transcribe recording</button></div>
-   </div>
-   <div class="meter" id="asrBarW" hidden style="max-width:640px;margin-top:12px;height:12px"><div id="asrBar" style="background:var(--blue)"></div></div>
-   <p class="hint" id="asrHint" hidden>Keep this screen open while it works. It takes roughly a quarter to half of the recording's length on a phone.</p>
-  </div>
-  <div class="box next" id="nextBox">
-   <b>Next:</b> transcribe the recording, then download the package, attach it in a chat with Claude, and say <i>"curate my notes."</i> Fill in any blank responses first. Each one has a clip so you can listen back.
-  </div>
-  <div class="box" id="kmBox" hidden><b>Key moments</b><div class="kmList" id="kmList"></div></div>
+  <p class="hint" id="zipMsg"></p>
+  <div class="box" id="spaceBox" hidden><b>ZIP saved.</b> <span class="small">To free up space, you can remove the audio from this phone. The study notes and slides stay here, and the audio is in the ZIP.</span><div style="margin-top:8px"><button class="sm" id="freeBtn">Remove audio from this phone</button></div></div>
+  <div class="tabs" role="tablist"><button class="tab on" data-tab="study" role="tab">Study notes</button><button class="tab" data-tab="tl" role="tab">Full timeline</button></div>
  </div></section>
- <div class="player pad"><div class="wrap">
-  <div class="pRow"><audio id="aud" controls preload="auto"></audio></div>
-  <div class="legend">
-   <span><i style="--c:var(--blue)"></i>Speech</span><span><i style="--c:var(--amber)"></i>Slide</span><span><i style="--c:var(--red)"></i>Key moment</span><span><i style="--c:var(--green)"></i>Your note</span><span>Click a time to listen from there. Click text to correct it.</span>
-  </div>
- </div></div>
- <section class="pad" style="padding-block:20px 60px"><div class="wrap"><div class="tl" id="revTl"></div></div></section>
+ <section id="study" class="pad" style="padding-block:24px 60px"><div class="wrap" id="studyIn"></div></section>
+ <div id="tlView" hidden class="noprint">
+  <div class="player pad" id="playerBar"><div class="wrap">
+   <div class="pRow"><audio id="aud" controls preload="auto"></audio></div>
+   <div class="legend">
+    <span><i style="--c:var(--blue)"></i>Speech</span><span><i style="--c:var(--amber)"></i>Slide</span><span><i style="--c:var(--red)"></i>Key moment</span><span><i style="--c:var(--green)"></i>Answer or note</span><span>Tap a time to listen from there. Tap text to correct it.</span>
+   </div>
+  </div></div>
+  <section class="pad" style="padding-block:20px 20px"><div class="wrap"><div class="tl" id="revTl"></div></div></section>
+  <section class="pad" style="padding-block:0 60px"><div class="wrap"><details class="box" id="settings"><summary><b>Settings</b></summary>
+   <div class="row2" style="max-width:640px">
+    <div><label class="f" for="sens">Dead-air trimming</label>
+     <select id="sens"><option value="gentle">Gentle: keep soft sounds</option><option value="normal">Normal</option><option value="aggressive">Aggressive: cut more</option></select></div>
+    <div><label class="f" for="clipLen">Key-moment clip length</label>
+     <select id="clipLen"><option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option></select></div>
+    <div><label class="f" for="asrModel">Transcription</label>
+     <select id="asrModel"><option value="Xenova/whisper-tiny.en">Fast (40 MB, one-time download)</option><option value="Xenova/whisper-base.en">More accurate (80 MB, slower)</option><option value="Xenova/whisper-base">Other languages (80 MB)</option></select></div>
+    <div style="align-self:end"><button class="sm" id="redoBtn" style="width:100%">Redo transcript and notes</button></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="incFull"> Also put the untrimmed recording in the ZIP</label>
+  </details></div></section>
+ </div>
 </main>
 
 <script>
@@ -386,7 +440,7 @@ let srcNode=null,lpNode=null,lastSamples=0,stallN=0,fixing=false,lastFix=0;
 function attachMic(st){const tr=st.getAudioTracks()[0];if(!tr)return;
  try{srcNode?.disconnect()}catch{}
  const old=stream;stream=new MediaStream([tr]);srcNode=ctx.createMediaStreamSource(stream);srcNode.connect(lpNode);
- if(old&&old!==st)old.getAudioTracks().forEach(t=>{if(t!==tr)t.stop()});
+ if(old&&old!==st)old.getAudioTracks().forEach(t=>{if(t!==tr){t.onended=null;t.stop()}});
  tr.onended=()=>fixMic('ended')}
 async function fixMic(why){
  if(fixing||!S||S.status!=='recording'||paused||Date.now()-lastFix<4000)return;fixing=true;lastFix=Date.now();
@@ -464,7 +518,11 @@ function startRecog(){
 }
 
 /* ---------- events (live) ---------- */
+let qTimer=null;
+function qBanner(){const b=$('#qBan');if(!b||$('#live').hidden)return;b.hidden=false;let left=25;$('#qLeft').textContent=left+'s';clearInterval(qTimer);
+ qTimer=setInterval(()=>{left--;$('#qLeft').textContent=left+'s';if(left<=0){clearInterval(qTimer);b.hidden=true}},1000)}
 function addEvent(ev){ev.id=uid();ev.at=Date.now();S.events.push(ev);
+ if((ev.kind==='speech'&&ev.q)||(ev.kind==='flag'&&ev.tag===Q_TAG))qBanner();
  const empty=$('#liveEmpty');if(empty)empty.remove();
  const tl=$('#liveTl'),near=window.innerHeight+window.scrollY>document.body.scrollHeight-200;
  tl.insertAdjacentHTML('beforeend',itemHTML(ev,{live:true}));
@@ -473,16 +531,17 @@ function addEvent(ev){ev.id=uid();ev.at=Date.now();S.events.push(ev);
  saveSoon();return ev}
 const LBL={speech:'',slide:'Slide',note:'Note',sys:''};
 function itemHTML(ev,o={}){
- const k=ev.kind,lbl=k==='flag'?ev.tag:k==='slide'?'Slide '+ev.n:k==='gap'?'Response: fill in after listening':LBL[k];
- const tbtn=o.live?`<span class="tm">${fmt(ev.t)}</span>`:`<button class="tm" data-seek="${ev.t}">${fmt(ev.t)}</button>`;
+ const k=ev.kind,lbl=k==='flag'?ev.tag:k==='slide'?'Slide '+ev.n:k==='answer'?'Answer':LBL[k];
+ const tt=k==='answer'?ev.at:ev.t,tbtn=o.live?`<span class="tm">${fmt(tt)}</span>`:`<button class="tm" data-seek="${tt}">${fmt(tt)}</button>`;
  const editable=!o.live||k==='flag'||k==='note';
  let body='';
  if(k==='speech')body=`<div class="tx"${o.live?'':` contenteditable="plaintext-only" data-edit="${esc(ev.key)}"`}>${esc(ev.text)}</div>`;
  else if(k==='flag'||k==='note')body=`<div class="tx" contenteditable="plaintext-only" data-ev="${esc(ev.id)}" data-ph="${k==='flag'?'Add a note about this moment (optional)':''}">${esc(ev.text||'')}</div>`;
  else if(k==='slide')body=`<button class="thumb" data-img="${esc(ev.img)}" aria-label="Enlarge slide ${ev.n}"><img alt="Slide ${ev.n}"></button>`;
- else if(k==='gap')body=`<div class="gapBox"><p class="small muted">${esc(ev.why)} <button class="sm" data-seek="${ev.t}">Listen</button></p><textarea data-fill="${esc(ev.key)}" placeholder="What was said?">${esc(S.fills[ev.key]||'')}</textarea></div>`;
+ else if(k==='answer')body=`<div class="gapBox"><textarea data-fill="${esc(ev.key)}" placeholder="No answer was heard. Tap the time to listen, or type it here.">${esc(ev.ans)}</textarea>${ev.src==='relisten'?'<p class="heard">This answer was quiet, so it was boosted and heard again. Worth a quick listen.</p>':ev.src==='transcript'?'<p class="heard">Taken from what was said right after the question. Edit if it isn\'t the answer.</p>':''}</div>`;
  else if(k==='sys')body=`<div class="tx muted small">${esc(ev.text)}</div>`;
- const x=!o.live&&k!=='gap'&&k!=='sys'?`<button class="x" data-rm="${esc(ev.key||ev.id)}">Remove</button>`:'';
+ if(k==='flag'&&!o.live&&!ev.text&&ST?.autoFlag?.[ev.id])body+=`<p class="heard">From the recording: ${esc(ST.autoFlag[ev.id])}</p>`;
+ const x=!o.live&&k!=='answer'&&k!=='sys'?`<button class="x" data-rm="${esc(ev.key||ev.id)}">Remove</button>`:'';
  return `<div class="it ${k}" data-id="${esc(ev.id)}"><div class="st"></div><div><div class="meta">${tbtn}${lbl?`<span class="lbl">${esc(lbl)}</span>`:''}${ev.q&&k==='speech'?'<span class="lbl" style="color:var(--blue)">Question</span>':''}${x}</div>${body}</div></div>`;
 }
 const urls=new Map();
@@ -500,7 +559,6 @@ $('#noteBtn').onclick=addNote;
 document.addEventListener('focusout',e=>{const t=e.target;if(!S)return;
  if(t.dataset?.ev){const ev=S.events.find(x=>x.id===t.dataset.ev);if(ev){ev.text=t.textContent.trim();saveSoon()}}
  if(t.dataset?.edit){S.edits[t.dataset.edit]=t.textContent.trim();saveSoon()}
- if(t.dataset?.fill!=null&&t.tagName==='TEXTAREA'){S.fills[t.dataset.fill]=t.value.trim();saveSoon()}
 });
 
 /* ---------- slides ---------- */
@@ -543,38 +601,49 @@ $('#upIn').onchange=async e=>{const t=tNow(),fs=[...e.target.files];e.target.val
 document.addEventListener('paste',async e=>{if($('#live').hidden||!S)return;for(const it of e.clipboardData?.items||[]){if(it.type.startsWith('image/')){const f=it.getAsFile();if(f)await storeSlide(f)}}});
 
 /* ---------- review: analysis ---------- */
-let PCM=null,A=null,condUrl=null;
+let PCM=null,A=null,condUrl=null,SENTS=[],PAIRS=[],ST=null,zipBlob=null,zipName='',zipStale=true,piping=false;
+const EXTRA={
+ class:{todoName:'Assignments and due dates',defName:'Definitions',todoTags:['Assignment / due'],defTags:['Definition'],
+  todoRe:/\b(due|homework|assignment|quiz|exam|midterm|final|test on|read(ing)? (chapter|pages)|chapter \d+|submit|turn (it )?in|next (week|class)|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow))\b/i,
+  defRe:/\b(is defined as|refers to|is called|is known as|stands for|we call (it|this|that)|means that|is the (process|practice|act|idea|term)|is a (type|kind|form|way|measure|method) of)\b/i},
+ meeting:{todoName:'Action items',defName:'Decisions',todoTags:['Action item','Follow-up'],defTags:['Decision','Vote'],
+  todoRe:/\b(action item|follow up|i'll|i will|we'll|we will|you'll|needs? to|going to (send|post|book|reach|email|call|make|set up)|by (next|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|the end of)|deadline)\b/i,
+  defRe:/\b(we decided|decided to|we agreed|agreed (to|on)|let's go with|we're going with|the decision|approved|voted|motion (passes|carried))\b/i},
+ work:{todoName:'To-dos',defName:'Decisions',todoTags:['To-do'],defTags:['Decision'],
+  todoRe:/\b(to-?do|i'll|i will|we'll|we will|needs? to|next step|by (next|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)|deadline)\b/i,
+  defRe:/\b(we decided|decided to|we agreed|let's go with|we're going with|the plan is|final answer|locked in)\b/i},
+ general:{todoName:'To-dos',defName:'Worth remembering',todoTags:['To-do'],defTags:['Remember'],
+  todoRe:/\b(to-?do|i'll|i will|we'll|needs? to|due|deadline|by (next|tomorrow|monday|tuesday|wednesday|thursday|friday))\b/i,
+  defRe:/\b(is defined as|refers to|is called|means that|remember that|the rule is)\b/i}};
+const STOP=new Set(("a about above after again against all also am an and any are aren't as at be because been before being below between both but by can can't could did didn't do does doesn't doing don't down during each few for from further get gets getting got had has have having he her here hers him his how i i'm i've if in into is isn't it it's its itself just let let's me more most much my no nor not now of off on once one only or other our ours out over own same she should so some such than that that's the their them then there there's these they they're this those through to too under until up very was wasn't we we're were what what's when where which while who whom why will with won't would you you're your yours yeah yes okay ok right gonna wanna gotta kind sort really actually basically literally thing things stuff going go goes know mean think say says said well like lot little bit way want need see look make made take put come came two three first next back even still pretty maybe probably something anything everything everybody somebody anyone someone guys today now here").split(' '));
+const toks=s=>(s.toLowerCase().match(/[a-z\u00c0-\u024f][a-z\u00c0-\u024f'’-]{2,}/g)||[]).map(w=>w.replace(/['’]s$/,'')).filter(w=>w.length>2&&!STOP.has(w));
+const CUE=/\b(important|remember|key|main|the point|you need to|make sure|always|never|the goal|this means|in other words|for example|the difference|biggest|most common|percent|\d+%|\$\d)/i;
+const HALL=/^(thank you( for watching)?|thanks( for watching)?|you|bye|okay|so|um|uh|\.+|\[.*\]|\(.*\))[.!?]*$/i;
+const clean=t=>String(t||'').replace(/\b(um+|uh+|erm+|hmm+|mm+)\b[,.]?\s*/gi,'').replace(/\b(\w+)(\s+\1\b)+/gi,'$1').replace(/\s+([,.?!])/g,'$1').replace(/\s+/g,' ').trim();
 function questions(){const out=[];for(const e of S.events){if(e.del)continue;
- if(e.kind==='speech'&&e.q){const w=e.text.split(/\s+/).length;out.push({ev:e,t:e.t,end:e.t+Math.max(1500,w*380),src:'speech'})}
- if(e.kind==='flag'&&e.tag===Q_TAG)out.push({ev:e,t:e.t,end:e.t+1000,src:'flag'})}
+ if(e.kind==='speech'&&e.q){const w=e.text.split(/\s+/).length;out.push({t:e.t,end:e.t+Math.max(1500,w*380)})}
+ if(e.kind==='flag'&&e.tag===Q_TAG)out.push({t:e.t,end:e.t+1000})}
  return out}
 function analyze(){
  const f=S.frames,n=f.length;
- if(!n)return{keep:[],gaps:[],act:new Uint8Array(0)};
+ if(!n)return{keep:[],act:new Uint8Array(0)};
  const sorted=Int16Array.from(f).sort(),floor=sorted[Math.floor(n*.15)]/10;
  const thr=floor+{gentle:4,normal:6,aggressive:9}[S.sens||'normal'];
  const act=new Uint8Array(n);for(let i=0;i<n;i++)act[i]=f[i]/10>thr?1:0;
  const d=new Uint8Array(n),H=6;for(let i=0;i<n;i++)if(act[i]){const a=Math.max(0,i-H),b=Math.min(n-1,i+H);for(let j=a;j<=b;j++)d[j]=1}
- const qs=questions(),prot=new Uint8Array(n),fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS)));
- for(const q of qs)for(let j=fi(q.t);j<fi(q.end+25000);j++)prot[j]=1;
+ const prot=new Uint8Array(n),fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS)));
+ for(const q of questions())for(let j=fi(q.t);j<fi(q.end+25000);j++)prot[j]=1;
  const keep=new Uint8Array(n);let i=0;
  while(i<n){if(d[i]){keep[i]=1;i++;continue}let j=i;while(j<n&&!d[j])j++;const L=j-i;
   if(L<=24){for(let k=i;k<j;k++)keep[k]=1}
   else{for(let k=i;k<Math.min(j,i+5);k++)keep[k]=1;for(let k=Math.max(i,j-5);k<j;k++)keep[k]=1;for(let k=i;k<j;k++)if(prot[k])keep[k]=1}
   i=j}
  const segs=[];i=0;while(i<n){if(!keep[i]){i++;continue}let j=i;while(j<n&&keep[j])j++;segs.push([i*FR,Math.min(j*FR,S.samples)]);i=j}
- // gaps: questions whose answer wasn't transcribed
- const sp=S.events.filter(e=>e.kind==='speech'&&!e.del);const gaps=[];
- for(const q of qs){const w0=q.end,w1=q.end+20000;
-  const covered=sp.some(e=>e!==q.ev&&e.t>q.t&&e.t<=w1);
-  let first=-1,cnt=0;for(let j=fi(w0);j<fi(w1);j++)if(act[j]){cnt++;if(first<0)first=j}
-  if(q.src==='flag'||(cnt>=30&&!covered))
-   gaps.push({kind:'gap',id:'g'+q.ev.id,key:q.ev.id,t:first>=0?first*FMS:q.end,qt:q.t,
-    why:covered?'Question flagged. Add the answer if the transcript missed it.':cnt>=30?'Someone answered, but the transcript didn\'t catch it.':'Question flagged. No clear answer was picked up.'})}
- return{keep:segs,gaps,act,floor,thr};
+ return{keep:segs,act};
 }
 function mapT(ms){const s=ms*SR/1000;let c=0;for(const[a,b]of A.keep){if(s<a)return c/SR*1000;if(s<=b)return(c+s-a)/SR*1000;c+=b-a}return c/SR*1000}
-function cut(segs){let tot=0;for(const[a,b]of segs)tot+=Math.max(0,Math.min(b,PCM.length)-a);const o=new Int16Array(tot);let p=0;
+function unmap(cms){const s=cms*SR/1000;let c=0;for(const[a,b]of A.keep){if(s<=c+(b-a))return(a+(s-c))/SR*1000;c+=b-a}return S.samples/SR*1000}
+function cut(segs){if(!PCM)return new Int16Array(0);let tot=0;for(const[a,b]of segs)tot+=Math.max(0,Math.min(b,PCM.length)-a);const o=new Int16Array(tot);let p=0;
  for(const[a,b]of segs){const bb=Math.min(b,PCM.length);if(bb>a){o.set(PCM.subarray(a,bb),p);p+=bb-a}}return o}
 function wav(pcm){const b=new ArrayBuffer(44),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+pcm.byteLength,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -583,10 +652,9 @@ function wav(pcm){const b=new ArrayBuffer(44),v=new DataView(b),w=(o,s)=>{for(le
 function clipSegs(t0,t1){const a=Math.max(0,Math.round(t0*SR/1000)),b=Math.round(t1*SR/1000);const out=[];
  for(const[x,y]of A.keep){const s=Math.max(x,a),e=Math.min(y,b);if(e>s)out.push([s,e])}return out}
 
-/* timeline items for review/export */
-function items(){
- const evs=S.events.filter(e=>!e.del).map(e=>({...e}));const list=[...evs,...A.gaps].sort((a,b)=>a.t-b.t||(a.kind==='gap')-(b.kind==='gap'));
- const out=[];let para=null;
+/* speech paragraphs, sentences, question/answer pairs */
+function paras(){
+ const list=S.events.filter(e=>!e.del).map(e=>({...e})).sort((a,b)=>a.t-b.t);const out=[];let para=null;
  for(const e of list){
   if(e.kind==='speech'){
    if(para&&!e.q&&!para.q&&e.t-para.last<15000&&para.text.length<900){para.parts.push(e);para.text+=' '+e.text;para.last=e.t;continue}
@@ -594,152 +662,301 @@ function items(){
   para=null;out.push(e)}
  for(const p of out)if(p.kind==='speech'&&S.edits[p.key]!=null)p.text=S.edits[p.key];
  return out}
+function buildSents(){const out=[];
+ for(const p of paras())if(p.kind==='speech'){const txt=clean(p.text);if(!txt)continue;
+  const parts=txt.match(/[^.!?？]+[.!?？]+["')\]]*|[^.!?？]+$/g)||[txt];const span=Math.max(2500,p.last-p.t+4000);let c=0;
+  for(const raw of parts){const s=raw.trim(),t=p.t+span*(c/Math.max(1,txt.length));c+=raw.length;if(!s)continue;
+   const w=s.split(/\s+/).length;out.push({t:Math.round(t),text:s,w,q:(/[?？]$/.test(s)&&w>=4)||(p.src!=='asr'&&!!p.q&&parts.length===1)})}}
+ return out}
+function buildPairs(){
+ const P=[],n=A.act.length,fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS))),used=new Set();S.fillAuto=S.fillAuto||{};
+ const add=(qi,flag)=>{const q=qi>=0?SENTS[qi]:null,qt=q?q.t:flag.t,qEnd=q?q.t+Math.max(1500,q.w*380):flag.t+800;
+  const key=q?'q'+Math.round(q.t/1000)+'-'+toks(q.text).slice(0,3).join('-'):'f'+flag.id;
+  const ans=[];let words=0;const j0=q?qi+1:SENTS.findIndex(s=>s.t>flag.t);
+  if(j0>=0)for(let j=j0;j<SENTS.length;j++){const s=SENTS[j];if(s.t-qEnd>45000||s.q)break;ans.push(s);words+=s.w;if(ans.length>=2||words>=45)break}
+  let cnt=0,first=-1;for(let j=fi(qEnd);j<fi(qEnd+20000);j++)if(A.act[j]){cnt++;if(first<0)first=j}
+  const heard=ans.map(s=>s.text).join(' '),fill=S.fills[key],auto=S.fillAuto[key];
+  const mine=fill!=null&&!auto;
+  const before=!q&&flag?[...SENTS].reverse().find(s=>s.t<=flag.t+1000&&flag.t-s.t<15000):null;
+  P.push({key,qt,qEnd,flag:!!flag,q:q?q.text:before?before.text:'A question was asked here, but the words weren\'t caught.',
+   ans:mine?fill:heard||fill||'',src:mine?'you':heard?'transcript':fill?'relisten':'',
+   ansT:ans[0]?.t??(first>=0?first*FMS:qEnd),needsListen:!heard&&cnt>=20&&!mine})};
+ for(const fl of S.events.filter(e=>!e.del&&e.kind==='flag'&&e.tag===Q_TAG)){let best=-1,bd=1e12;
+  SENTS.forEach((s,i)=>{if(s.q&&!used.has(i)){const d=fl.t-s.t;if(d>-5000&&d<30000&&Math.abs(d)<bd){bd=Math.abs(d);best=i}}});
+  if(best>=0)used.add(best);add(best,fl)}
+ SENTS.forEach((s,i)=>{if(s.q&&!used.has(i))add(i,null)});
+ return P.sort((a,b)=>a.qt-b.qt)}
+function items(){
+ const out=paras();
+ for(const p of PAIRS)out.push({kind:'answer',id:'a'+p.key,key:p.key,t:p.qt+1,at:p.ansT,ans:p.ans,src:p.src,q:p.q,flag:p.flag});
+ return out.sort((a,b)=>a.t-b.t)}
 function moments(){const L=+$('#clipLen').value*1000;const m=[];
- for(const e of S.events)if(!e.del&&e.kind==='flag'&&e.tag!==Q_TAG)m.push({t:e.t,label:e.tag,text:e.text,t0:e.t-L/3,t1:e.t+L*2/3});
- for(const g of A.gaps)m.push({t:g.qt,label:'Question and response',text:S.fills[g.key]||'',t0:g.qt-3000,t1:g.t+Math.max(20000,L/2),gap:g.key});
- return m.sort((a,b)=>a.t-b.t).map((x,i)=>({...x,file:`audio/key-moments/${String(i+1).padStart(2,'0')} ${fmtF(x.t)} ${slug(x.label)}.wav`}))}
+ for(const e of S.events)if(!e.del&&e.kind==='flag'&&e.tag!==Q_TAG)m.push({t:e.t,label:e.tag,text:e.text||ST?.autoFlag?.[e.id]||'',t0:e.t-L/3,t1:e.t+L*2/3});
+ for(const p of PAIRS)if(p.flag||p.src==='relisten'||p.needsListen)m.push({t:p.qt,label:'Question and answer',text:p.q,t0:p.qt-3000,t1:Math.max(p.qEnd+20000,p.qt+L/2)});
+ return m.sort((a,b)=>a.t-b.t).map((x,i)=>({...x,file:`audio/key-moments/${String(i+1).padStart(2,'0')} ${fmtF(x.t)} ${slug(x.label)}`}))}
+
+/* ---------- study notes (written on the device from transcript, flags, slides and notes) ---------- */
+function study(){
+ const X=EXTRA[S.type]||EXTRA.general,evs=S.events.filter(e=>!e.del);
+ const slides=evs.filter(e=>e.kind==='slide').sort((a,b)=>a.t-b.t),flags=evs.filter(e=>e.kind==='flag'&&e.tag!==Q_TAG),notes=evs.filter(e=>e.kind==='note');
+ const dur=S.samples/SR*1000;
+ let bounds=slides.map(s=>({t:s.t,slide:s}));
+ if(!bounds.length){const L=Math.max(300000,dur/6);for(let t=0;t<dur;t+=L)bounds.push({t,slide:null})}
+ else if(bounds[0].t>60000)bounds.unshift({t:0,slide:null});
+ if(!bounds.length)bounds=[{t:0,slide:null}];
+ const secs=bounds.map((b,i)=>({...b,end:bounds[i+1]?.t??Infinity,sents:[]}));
+ const cand=SENTS.filter(s=>!s.q&&s.w>=7&&s.w<=45).map(s=>({...s}));
+ for(const s of cand)(secs.find(x=>s.t>=x.t&&s.t<x.end)||secs[0]).sents.push(s);
+ const N=secs.length,df={},tf={};
+ for(const sec of secs){const seen=new Set();for(const s of sec.sents)for(const w of toks(s.text))seen.add(w);for(const w of seen)df[w]=(df[w]||0)+1}
+ for(const s of cand)for(const w of toks(s.text))tf[w]=(tf[w]||0)+1;
+ const idf=w=>1+Math.log(1+N/(df[w]||1));
+ for(const s of cand){let sc=0;for(const w of new Set(toks(s.text)))sc+=Math.log(1+tf[w])*idf(w);sc/=Math.sqrt(s.w);
+  if(CUE.test(s.text))sc*=1.4;if(flags.some(f=>s.t>=f.t-25000&&s.t<=f.t+10000))sc*=1.5;s.sc=sc}
+ const used=new Set(),autoFlag={};
+
+ const key=flags.map(f=>{let text=(f.text||'').trim(),auto=false;
+  if(!text){const near=cand.filter(s=>s.t>=f.t-25000&&s.t<=f.t+10000&&!used.has(s)).sort((a,b)=>b.sc-a.sc).slice(0,2).sort((a,b)=>a.t-b.t);
+   near.forEach(s=>used.add(s));text=near.map(s=>s.text).join(' ');auto=!!text;if(auto)autoFlag[f.id]=text}
+  return{id:f.id,t:f.t,tag:f.tag,text,auto,grp:X.todoTags.includes(f.tag)?'todo':X.defTags.includes(f.tag)?'def':'key'}});
+ const qa=PAIRS.filter(p=>p.flag||p.ans).slice(0,10),ansTxt=new Set(qa.flatMap(p=>[p.ans,p.q]).join(' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()));
+ for(const s of cand)if(ansTxt.has(s.text))used.add(s);
+ const pick=(re,max)=>cand.filter(s=>re.test(s.text)&&!used.has(s)).sort((a,b)=>b.sc-a.sc).slice(0,max).map(s=>(used.add(s),{t:s.t,text:s.text}));
+ const todoS=pick(X.todoRe,8),defS=pick(X.defRe,6);
+ const ranked=[...cand].sort((a,b)=>b.sc-a.sc),sum=[],per=new Map();
+ for(const s of ranked){if(sum.length>=5)break;if(used.has(s))continue;const sec=secs.find(x=>x.sents.some(y=>y.t===s.t&&y.text===s.text));
+  if((per.get(sec)||0)>=1&&per.size<Math.min(5,N))continue;per.set(sec,(per.get(sec)||0)+1);sum.push(s);used.add(s)}
+ sum.sort((a,b)=>a.t-b.t);
+ const todo=[...key.filter(k=>k.grp==='todo'),...todoS].sort((a,b)=>a.t-b.t);
+ const defs=[...key.filter(k=>k.grp==='def'),...defS].sort((a,b)=>a.t-b.t);
+ const per2=N>8?2:3;
+ const topics=secs.map((sec,i)=>{const b=sec.sents.filter(s=>!used.has(s)&&!sum.some(x=>x.text===s.text)).sort((a,b)=>b.sc-a.sc).slice(0,per2).sort((a,b)=>a.t-b.t);b.forEach(s=>used.add(s));
+  const lt={};for(const s of sec.sents)for(const w of toks(s.text))lt[w]=(lt[w]||0)+1;
+  const top=Object.entries(lt).filter(x=>x[1]>=2).sort((a,b)=>b[1]*idf(b[0])-a[1]*idf(a[0])).slice(0,3).map(x=>x[0]);
+  return{t:sec.t,slide:sec.slide,label:sec.slide?`Slide ${sec.slide.n}`:(N>1?`Part ${i+1}`:'Main points'),topic:top.join(', '),bullets:b}}).filter(x=>x.slide||x.bullets.length);
+ const bi={};for(const s of cand){const w=toks(s.text);for(let i=0;i+1<w.length;i++){const k=w[i]+' '+w[i+1];bi[k]=(bi[k]||0)+1}}
+ const terms=[...Object.entries(bi).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]),
+  ...Object.entries(tf).filter(x=>x[1]>=3).sort((a,b)=>b[1]*idf(b[0])-a[1]*idf(a[0])).map(x=>x[0])]
+  .filter((w,i,arr)=>arr.indexOf(w)===i&&!arr.some((o,j)=>j<i&&o.split(' ').includes(w))).slice(0,12);
+ return{X,dur,sum,key:key.filter(k=>k.grp==='key'),todo,defs,qa,topics,terms,notes,autoFlag,hasText:SENTS.length>0}}
+function metaLine(){const T=TYPES[S.type]||TYPES.general;return[T.name,S.group,new Date(S.created).toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'}),fmt(S.samples/SR*1000)+' recorded'].filter(Boolean).join(' · ')}
+function studyHTML(st,o={}){
+ const tm=t=>o.app?`<button class="tm" data-seek="${t}">${fmt(t)}</button>`:`<span class="tm">${fmt(t)}</span>`;
+ const li=x=>`<li>${esc(x.text)} ${tm(x.t)}</li>`;
+ const h=(c,t)=>`<h2 class="${c}">${esc(t)}</h2>`;
+ const img=s=>{if(!s)return'';if(o.slidePath)return o.slidePath[s.id]?`<img class="sthumb" src="${esc(o.slidePath[s.id])}" alt="Slide ${s.n}">`:'';return`<img class="sthumb" data-img="${esc(s.img)}" alt="Slide ${s.n}">`};
+ let x=`<article class="sheet"><h1>${esc(S.title)}</h1><p class="smeta">${esc(metaLine())}</p>`;
+ if(!st.hasText)x+=`<p class="note">${piping?'The transcript is still being made. These notes will fill in when it finishes.':'There is no transcript for this session yet, so these notes only use your flags, slides and typed notes.'}</p>`;
+ if(st.sum.length)x+=h('s-sum','Summary')+`<ul>${st.sum.map(li).join('')}</ul>`;
+ if(st.key.length)x+=h('s-key','Key points')+`<ul class="kp">${st.key.map(k=>`<li><b>${esc(k.tag)}</b> ${tm(k.t)}<br>${esc(k.text||'No words were caught right here. The audio clip is in the ZIP.')}</li>`).join('')}</ul>`;
+ if(st.qa.length)x+=h('s-qa','Questions and answers')+`<dl class="qa">${st.qa.map(p=>`<dt>${esc(p.q)} ${tm(p.qt)}${p.flag?'<span class="flagq">flagged</span>':''}</dt>${p.ans?`<dd>${esc(p.ans)}${p.src==='relisten'?'<span class="q-auto"> (answer was quiet; double-check the clip)</span>':''}</dd>`:'<dd class="none">No answer was heard.</dd>'}`).join('')}</dl>`;
+ if(st.todo.length)x+=h('s-todo',st.X.todoName)+`<ul>${st.todo.map(t=>`<li>${t.tag?`<b>${esc(t.tag)}:</b> `:''}${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
+ if(st.defs.length)x+=h('s-def',st.X.defName)+`<ul>${st.defs.map(t=>`<li>${t.tag?`<b>${esc(t.tag)}:</b> `:''}${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
+ if(st.topics.length)x+=h('s-top','Topic by topic')+st.topics.map(tp=>{const im=img(tp.slide);return`<section class="topic"><h3>${esc(tp.label)}${tp.topic?` <span class="sub">· ${esc(tp.topic)}</span>`:''} ${tm(tp.t)}</h3><div class="tb${im?'':' noimg'}">${im}${tp.bullets.length?`<ul>${tp.bullets.map(li).join('')}</ul>`:'<p class="smeta">Slide only. Nothing notable was said here.</p>'}</div></section>`}).join('');
+ if(st.terms.length)x+=h('s-def','Terms to review')+`<ul class="terms">${st.terms.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ if(st.notes.length)x+=h('s-qa','My notes')+`<ul>${st.notes.map(n=>li({t:n.t,text:n.text})).join('')}</ul>`;
+ return x+`<p class="sfoot">Made by Notetaker from the recording. Times are minutes:seconds into the session; the full transcript and audio are in the ZIP.</p></article>`}
+function studyMd(st){const L=[`# ${S.title}`,'',`_${metaLine()}_`,''],b=(x)=>`- ${x.text} [${fmt(x.t)}]`;
+ if(st.sum.length)L.push('## Summary','',...st.sum.map(b),'');
+ if(st.key.length)L.push('## Key points','',...st.key.map(k=>`- **${k.tag}** [${fmt(k.t)}]: ${k.text||'(no words caught; see clip)'}`),'');
+ if(st.qa.length)L.push('## Questions and answers','',...st.qa.flatMap(p=>[`**Q [${fmt(p.qt)}]:** ${p.q}`,'',`**A:** ${p.ans||'_No answer was heard._'}${p.src==='relisten'?' _(quiet; check the clip)_':''}`,'']));
+ if(st.todo.length)L.push(`## ${st.X.todoName}`,'',...st.todo.map(t=>`- ${t.tag?`**${t.tag}:** `:''}${t.text||'(flagged)'} [${fmt(t.t)}]`),'');
+ if(st.defs.length)L.push(`## ${st.X.defName}`,'',...st.defs.map(t=>`- ${t.tag?`**${t.tag}:** `:''}${t.text||'(flagged)'} [${fmt(t.t)}]`),'');
+ if(st.topics.length){L.push('## Topic by topic','');for(const tp of st.topics){L.push(`### ${tp.label}${tp.topic?' · '+tp.topic:''} [${fmt(tp.t)}]`,'',...tp.bullets.map(b),'')}}
+ if(st.terms.length)L.push('## Terms to review','',st.terms.join(' · '),'');
+ if(st.notes.length)L.push('## My notes','',...st.notes.map(n=>b(n)),'');
+ return L.join('\n')}
 
 /* ---------- review UI ---------- */
 async function openReview(id){
  S=await get('sessions',id);if(!S){toast('Session not found');return}
- show('review');$('#rTitle').textContent=S.title;$('#sens').value=S.sens||'normal';
- const T=TYPES[S.type]||TYPES.general;
- $('#rSub').textContent=[T.name,S.group,new Date(S.created).toLocaleString([], {dateStyle:'full',timeStyle:'short'})].filter(Boolean).join(' · ');
- $('#revTl').innerHTML='';$('#rStats').innerHTML='';$('#rStatus').textContent='Loading audio…';
- const chunks=(await pcmAll(id)).sort((a,b)=>a.i-b.i);let tot=0;for(const c of chunks)tot+=c.d.byteLength/2;
+ show('review');showTab('study');$('#rTitle').textContent=S.title;$('#sens').value=S.sens||'normal';
+ $('#asrModel').value=S.model||(S.lang&&!S.lang.startsWith('en')?'Xenova/whisper-base':IOS?'Xenova/whisper-tiny.en':'Xenova/whisper-base.en');
+ $('#rSub').textContent=metaLine();$('#revTl').innerHTML='';$('#studyIn').innerHTML='<p class="muted">Loading…</p>';$('#rStats').innerHTML='';
+ $('#spaceBox').hidden=true;$('#zipMsg').textContent='';zipBlob=null;zipStale=true;
+ const chunks=S.audioRemoved?[]:(await pcmAll(id)).sort((a,b)=>a.i-b.i);let tot=0;for(const c of chunks)tot+=c.d.byteLength/2;
  PCM=new Int16Array(tot);let o=0;for(const c of chunks){PCM.set(new Int16Array(c.d),o);o+=c.d.byteLength/2}
  if(S.status!=='done'){S.samples=tot;S.frames=S.frames.slice(0,Math.ceil(tot/FR));S.status='done';S.recovered=true;await save();toast('Recovered everything saved up to the interruption.',4000)}
- process();
+ $('#playerBar').hidden=!!S.audioRemoved;
+ recompute(true);
+ if(!S.pipeDone||S.asrPartial)runPipeline();else{$('#pipe').hidden=true;$('#zipBtn').textContent='Save ZIP'}
 }
-/* ---------- after-class transcription (Whisper, on device) ---------- */
-let asr=null,asrName=null,asrRunning=false;
-function unmap(cms){const s=cms*SR/1000;let c=0;for(const[a,b]of A.keep){if(s<=c+(b-a))return(a+(s-c))/SR*1000;c+=b-a}return S.samples/SR*1000}
-async function runAsr(){
- if(asrRunning)return;const model=$('#asrModel').value;
- const prev=S.events.filter(e=>e.kind==='speech'&&!e.del);
- const btn=$('#asrBtn');
- if(prev.length&&!S.asrPartial&&!btn.dataset.armed){btn.dataset.armed=1;btn.textContent='Replace current transcript?';setTimeout(()=>{delete btn.dataset.armed;btn.textContent='Transcribe recording'},4000);return}
- delete btn.dataset.armed;asrRunning=true;btn.disabled=true;$('#asrBarW').hidden=false;$('#asrHint').hidden=false;keepAwake();
- const msg=t=>$('#asrMsg').textContent=t,bar=f=>$('#asrBar').style.width=Math.round(f*100)+'%';
- try{
-  if(!asr||asrName!==model){msg('Loading the speech model…');bar(0);
-   const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
-   T.env.allowLocalModels=false;const files={};
-   asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const[a,b]of Object.values(files)){l+=a;t+=b}bar(l/t);msg(`Downloading the speech model… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}}});
-   asrName=model}
-  const cond=cut(A.keep),total=cond.length,PIECE=SR*120;
-  let start=S.asrPartial&&S.asrModel===model&&S.asrSens===S.sens?S.asrDone||0:0;
-  if(!start){for(const e of S.events)if(e.kind==='speech'&&!e.del){e.del=true;delete S.edits[e.id]}S.asrDone=0}
-  S.asrPartial=true;S.asrModel=model;S.asrSens=S.sens;await save();
-  const t0=Date.now(),startAt=start;
-  for(let off=start;off<total;off+=PIECE){
-   const end=Math.min(total,off+PIECE),f=new Float32Array(end-off);for(let i=0;i<f.length;i++)f[i]=cond[off+i]/32768;
-   const opts={return_timestamps:true,chunk_length_s:30,stride_length_s:5};if(!model.endsWith('.en')&&S.lang)opts.language=S.lang.slice(0,2);
-   const out=await asr(f,opts);
-   for(const c of out.chunks||[{text:out.text,timestamp:[0,(end-off)/SR]}]){const txt=(c.text||'').trim();if(!txt||/^\[.*\]$|^\(.*\)$/.test(txt))continue;
-    const cms=(off/SR+(c.timestamp?.[0]||0))*1000;S.events.push({id:uid(),at:Date.now(),kind:'speech',src:'asr',t:Math.round(unmap(cms)),text:txt,q:isQ(txt)})}
-   S.asrDone=end;await save();
-   const done=(end-startAt)/(total-startAt),el=(Date.now()-t0)/1000,left=done>0?el/done-el:0;
-   bar(end/total);msg(`Transcribing… ${fmt(end/SR*1000)} of ${fmt(total/SR*1000)}${done>.05?` · about ${Math.max(1,Math.round(left/60))} min left`:''}`);
-  }
-  S.asrPartial=false;S.events.sort((a,b)=>a.t-b.t);await save();
-  msg('Transcript done. Questions and blank responses were updated.');process();
- }catch(e){msg((S.asrPartial?'Transcription paused. Tap the button to pick up where it left off. ':'')+"Couldn't transcribe: "+(e.message||e));}
- asrRunning=false;btn.disabled=false;btn.textContent=S.asrPartial?'Continue transcribing':'Transcribe recording';$('#asrHint').hidden=true;try{wake?.release()}catch{}
-}
-$('#asrBtn').onclick=runAsr;
-function process(){
- $('#rStatus').textContent='Trimming dead air…';
- A=analyze();const cond=cut(A.keep);
- if(condUrl)URL.revokeObjectURL(condUrl);condUrl=URL.createObjectURL(wav(cond));$('#aud').src=condUrl;
- const full=S.samples/SR*1000,cd=cond.length/SR*1000,ev=S.events.filter(e=>!e.del);
- const st=[[fmt(full),'recorded'],[fmt(cd),'after trimming'],[full?Math.round((1-cd/full)*100)+'%':'0%','dead air removed'],
-  [ev.filter(e=>e.kind==='slide').length,'slides'],[ev.filter(e=>e.kind==='flag').length,'key moments'],[A.gaps.length,'responses to fill in']];
+function recompute(audio){
+ A=analyze();SENTS=buildSents();PAIRS=buildPairs();
+ if(audio&&!S.audioRemoved){if(condUrl)URL.revokeObjectURL(condUrl);condUrl=URL.createObjectURL(wav(cut(A.keep)));$('#aud').src=condUrl}
+ renderAll()}
+function renderAll(){
+ ST=study();
+ const full=S.samples/SR*1000,cd=A.keep.reduce((t,[a,b])=>t+b-a,0)/SR*1000,ev=S.events.filter(e=>!e.del);
+ const ans=PAIRS.filter(p=>p.ans).length;
+ const st=[[fmt(full),'recorded'],[full?Math.round((1-cd/full)*100)+'%':'0%','dead air removed'],[ev.filter(e=>e.kind==='slide').length,'slides'],[ev.filter(e=>e.kind==='flag'&&e.tag!==Q_TAG).length,'key moments'],[PAIRS.length?`${ans}/${PAIRS.length}`:'0','questions answered']];
  $('#rStats').innerHTML=st.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
- $('#rStatus').textContent='';
- renderReview();
-}
-function renderReview(){
- const hasSp=S.events.some(e=>e.kind==='speech'&&!e.del);
- if(!asrRunning){$('#asrBtn').textContent=S.asrPartial?'Continue transcribing':hasSp?'Transcribe again':'Transcribe recording';
-  $('#asrMsg').textContent=S.asrPartial?`Transcription stopped part way (${fmt((S.asrDone||0)/SR*1000)} done). Tap to continue.`:hasSp?(S.events.some(e=>e.src==='asr')?'This session has an on-device transcript. Click any line below to correct it.':'This session has a live transcript. You can make a more complete one from the audio.'):'Turn the recording into text on this device. Nothing is uploaded. The first run downloads a speech model once; after that it works offline.';
-  $('#asrBarW').hidden=!S.asrPartial;if(S.asrPartial&&A)$('#asrBar').style.width=Math.round((S.asrDone||0)/Math.max(1,A.keep.reduce((t,[a,b])=>t+b-a,0))*100)+'%'}
+ $('#studyIn').innerHTML=studyHTML(ST,{app:true});fillImgs($('#studyIn'));
  const its=items(),tl=$('#revTl');
- tl.innerHTML=its.length?its.map(e=>itemHTML(e)).join(''):'<div class="empty">Nothing was captured besides audio. Use the player above.</div>';
+ tl.innerHTML=its.length?its.map(e=>itemHTML(e)).join(''):'<div class="empty">Nothing was captured besides audio.</div>';
  fillThumbs(tl);
- const m=moments();$('#kmBox').hidden=!m.length;
- $('#kmList').innerHTML=m.map(x=>`<div class="km"><button class="tm" data-seek="${x.t}">${fmt(x.t)}</button><span><b>${esc(x.label)}</b>${x.text?' — '+esc(x.text):''}</span></div>`).join('');
 }
-$('#sens').onchange=()=>{S.sens=$('#sens').value;save();process()};
-$('#clipLen').onchange=renderReview;
-$('#rTitle').addEventListener('blur',()=>{S.title=$('#rTitle').textContent.trim()||S.title;save()});
+async function fillImgs(root){for(const im of root.querySelectorAll('img[data-img]')){if(im.src)continue;let u=urls.get(im.dataset.img);
+ if(!u){const r=await get('images',im.dataset.img).catch(()=>null);if(!r)continue;u=URL.createObjectURL(r.blob);urls.set(im.dataset.img,u)}im.src=u}}
+function showTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#study').hidden=t!=='study';$('#tlView').hidden=t!=='tl'}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- the after-class pipeline ---------- */
+const STEPS=[['trim','Trim dead air'],['asr','Transcribe the recording'],['ans','Listen again for quiet answers'],['notes','Write the study notes'],['zip','Pack the ZIP']];
+function renderSteps(){const p=S.pipe||{};$('#steps').innerHTML=STEPS.map(([k,l])=>`<li class="${p[k]||''}">${esc(l)}</li>`).join('')}
+let asr=null,asrName=null;
+async function loadAsr(model,bar,msg){
+ if(asr&&asrName===model)return asr;msg('Getting the speech model ready…');bar(0);
+ const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
+ T.env.allowLocalModels=false;const files={};
+ const prog=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const[a,b]of Object.values(files)){l+=a;t+=b}bar(l/t);msg(`Downloading the speech model (one time only)… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}};
+ try{T.env.backends.onnx.wasm.proxy=true;asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
+ catch(e){T.env.backends.onnx.wasm.proxy=false;asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
+ asrName=model;return asr}
+const asrOpts=model=>{const o={return_timestamps:true,chunk_length_s:30,stride_length_s:5};if(!model.endsWith('.en')&&S.lang)o.language=S.lang.slice(0,2);return o};
+async function transcribe(bar,msg){
+ const model=$('#asrModel').value;S.model=model;await loadAsr(model,bar,msg);
+ const cond=cut(A.keep),total=cond.length,PIECE=SR*90;if(!total)return;
+ let start=S.asrPartial&&S.asrModel===model&&S.asrSens===S.sens?S.asrDone||0:0;
+ if(!start){for(const e of S.events)if(e.kind==='speech'&&!e.del&&e.src==='asr'){e.del=true;delete S.edits[e.id]}
+  if(S.events.some(e=>e.kind==='speech'&&!e.del&&e.src!=='asr'))for(const e of S.events)if(e.kind==='speech'&&e.src!=='asr')e.del=true;S.asrDone=0}
+ S.asrPartial=true;S.asrModel=model;S.asrSens=S.sens;await save();
+ const t0=Date.now(),startAt=start;
+ for(let off=start;off<total;off+=PIECE){
+  const end=Math.min(total,off+PIECE),f=new Float32Array(end-off);for(let i=0;i<f.length;i++)f[i]=cond[off+i]/32768;
+  const out=await asr(f,asrOpts(model));
+  for(const c of out.chunks||[{text:out.text,timestamp:[0]}]){const txt=clean(c.text);if(!txt||HALL.test(txt))continue;
+   const cms=(off/SR+(c.timestamp?.[0]||0))*1000;S.events.push({id:uid(),at:Date.now(),kind:'speech',src:'asr',t:Math.round(unmap(cms)),text:txt,q:/[?？]\s*$/.test(txt)&&txt.split(/\s+/).length>=4})}
+  S.asrDone=end;await save();
+  const done=(end-startAt)/Math.max(1,total-startAt),el=(Date.now()-t0)/1000,left=done>0?el/done-el:0;
+  bar(end/total);msg(`Transcribing… ${fmt(end/SR*1000)} of ${fmt(total/SR*1000)}${done>.04?` · about ${Math.max(1,Math.round(left/60))} min left`:''}`);
+  SENTS=buildSents();PAIRS=buildPairs();renderAll();
+ }
+ S.asrPartial=false;S.events.sort((a,b)=>a.t-b.t);await save()}
+async function relisten(bar,msg){
+ const todo=PAIRS.filter(p=>p.needsListen&&S.fills[p.key]==null);
+ for(let i=0;i<todo.length;i++){const p=todo[i];bar(i/todo.length);msg(`Listening again for quiet answer ${i+1} of ${todo.length}…`);
+  const a=Math.max(0,Math.round(p.qEnd*SR/1000)),b=Math.min(PCM.length,a+SR*20);if(b-a<SR)continue;
+  let ss=0,pk=1;for(let k=a;k<b;k++){const v=Math.abs(PCM[k]);ss+=v*v;if(v>pk)pk=v}
+  const rms=Math.sqrt(ss/(b-a))/32768,g=Math.max(1,Math.min(40,.08/(rms+1e-6),.95*32768/pk));
+  const f=new Float32Array(b-a);for(let k=0;k<f.length;k++){const v=PCM[a+k]/32768*g;f[k]=v>1?1:v<-1?-1:v}
+  const out=await asr(f,{...asrOpts(asrName),return_timestamps:false});const txt=clean(out.text);
+  S.fills[p.key]=txt.split(/\s+/).length>=2&&!HALL.test(txt)?txt:'';S.fillAuto[p.key]=true}
+ await save()}
+async function runPipeline(force){
+ if(piping)return;piping=true;$('#pipe').hidden=false;$('#pipeRetry').hidden=true;$('#pipeHead').textContent='Finishing your notes';keepAwake();
+ const p=S.pipe=(force?{}:S.pipe||{}),set=(k,v)=>{p[k]=v;renderSteps()};
+ const msg=t=>$('#pipeMsg').textContent=t,bar=f=>$('#pipeBar').style.width=Math.round(f*100)+'%';
+ for(const[k]of STEPS)if(p[k]==='fail'||p[k]==='now')delete p[k];renderSteps();
+ set('trim','done');
+ if(S.audioRemoved){p.asr=p.asr||'done';p.ans=p.ans||'done'}
+ if(p.asr!=='done'){set('asr','now');try{await transcribe(bar,msg);set('asr','done')}catch(e){set('asr','fail');msg("Couldn't transcribe: "+(e.message||e))}}
+ recompute(true);
+ if(p.asr==='done'&&p.ans!=='done'&&asr){set('ans','now');try{await relisten(bar,msg);set('ans','done')}catch(e){set('ans','fail')}}
+ else if(p.asr==='done'&&p.ans!=='done'&&!PAIRS.some(x=>x.needsListen))set('ans','done');
+ recompute(false);set('notes','done');
+ set('zip','now');try{await buildZip(bar,msg);set('zip','done')}catch(e){set('zip','fail');msg('Packing failed: '+e.message)}
+ S.pipeDone=true;await save();piping=false;renderAll();
+ const failed=STEPS.some(([k])=>p[k]!=='done');bar(1);
+ $('#pipeHead').textContent=failed?'Your notes are ready, but a step was skipped':'Your notes are ready';
+ if(failed){$('#pipeRetry').hidden=false;if(p.asr==='fail')msg('The transcript step needs an internet connection the first time, to download the speech model. Notes below use your flags, slides and notes for now.')}
+ else{msg('Save the study notes as a PDF, then save the ZIP to Files.');setTimeout(()=>{if(!piping)$('#pipe').hidden=true},8000)}
+ try{wake?.release()}catch{}}
+$('#pipeRetry').onclick=()=>runPipeline();
+$('#redoBtn').onclick=()=>{const b=$('#redoBtn');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: this replaces the transcript';setTimeout(()=>{delete b.dataset.armed;b.textContent='Redo transcript and notes'},4000);return}
+ delete b.dataset.armed;b.textContent='Redo transcript and notes';for(const k in S.fillAuto||{})if(S.fillAuto[k])delete S.fills[k];S.asrPartial=false;showTab('study');window.scrollTo(0,0);runPipeline(true)};
+$('#sens').onchange=()=>{S.sens=$('#sens').value;zipStale=true;save();recompute(true)};
+$('#clipLen').onchange=()=>{zipStale=true};$('#incFull').onchange=()=>{zipStale=true};
+$('#rTitle').addEventListener('blur',()=>{const v=$('#rTitle').textContent.trim();if(v&&v!==S.title){S.title=v;zipStale=true;save();renderAll()}});
 $('#backBtn').onclick=()=>{$('#aud').pause();show('home');renderSessions()};
+document.addEventListener('focusout',e=>{const t=e.target;if(!S||$('#review').hidden)return;
+ if(t.dataset?.fill!=null&&t.tagName==='TEXTAREA'){S.fills[t.dataset.fill]=t.value.trim();S.fillAuto=S.fillAuto||{};S.fillAuto[t.dataset.fill]=false;zipStale=true;save();PAIRS=buildPairs();ST=study();$('#studyIn').innerHTML=studyHTML(ST,{app:true});fillImgs($('#studyIn'))}
+ else if(t.dataset?.edit||t.dataset?.ev){zipStale=true;setTimeout(()=>{SENTS=buildSents();PAIRS=buildPairs();ST=study();$('#studyIn').innerHTML=studyHTML(ST,{app:true});fillImgs($('#studyIn'))},900)}});
 document.addEventListener('click',e=>{
- const s=e.target.closest('[data-seek]');if(s&&A){const a=$('#aud');a.currentTime=Math.max(0,mapT(+s.dataset.seek)/1000-2);a.play().catch(()=>{})}
- const im=e.target.closest('.thumb');if(im){const src=im.querySelector('img').src;if(src){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)}}
- const rm=e.target.closest('[data-rm]');if(rm&&S){if(!rm.dataset.armed){rm.dataset.armed=1;rm.textContent='Tap to confirm';return}
-  const key=rm.dataset.rm;const it=items().find(x=>(x.key||x.id)===key);(it?.parts||[S.events.find(x=>x.id===key)]).forEach(x=>{const ev=S.events.find(y=>y.id===x?.id);if(ev)ev.del=true});
-  save();process()}
+ const s=e.target.closest('[data-seek]');if(s&&A&&!S.audioRemoved){const a=$('#aud');if(!$('#study').hidden){showTab('tl')}a.currentTime=Math.max(0,mapT(+s.dataset.seek)/1000-2);a.play().catch(()=>{})}
+ const im=e.target.closest('.thumb,.sthumb');if(im){const src=im.tagName==='IMG'?im.src:im.querySelector('img').src;if(src){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)}}
+ const rm=e.target.closest('[data-rm]');if(rm&&S&&!$('#review').hidden){if(!rm.dataset.armed){rm.dataset.armed=1;rm.textContent='Tap to confirm';return}
+  const key=rm.dataset.rm;const it=paras().find(x=>(x.key||x.id)===key);(it?.parts||[S.events.find(x=>x.id===key)]).forEach(x=>{const ev=S.events.find(y=>y.id===x?.id);if(ev)ev.del=true});
+  zipStale=true;save();recompute(true)}
 });
 
 /* ---------- export ---------- */
-function notesMd(clipMap,slideFiles){
- const T=TYPES[S.type]||TYPES.general,full=S.samples/SR*1000,cd=A.keep.reduce((s,[a,b])=>s+b-a,0)/SR*1000;
- const L=[];L.push(`# ${S.title}`,'');
- L.push(`- **Kind:** ${T.name}`);if(S.group)L.push(`- **Course / group / presenter:** ${S.group}`);
- L.push(`- **Date:** ${new Date(S.created).toLocaleString([], {dateStyle:'full',timeStyle:'short'})}`,`- **Recorded:** ${fmt(full)} (trimmed audio ${fmt(cd)})`);
- if(S.recovered)L.push('- **Note:** recording was interrupted and recovered; the last few seconds may be missing.');
- L.push('','Times are elapsed time from the start of the recording, as `[m:ss]`.','');
+function notesMd(clips,slideFiles){
+ const L=[`# ${S.title} — full timeline`,'',`_${metaLine()}_`,'','Times are elapsed time from the start of the recording.',''];
  const m=moments();
- if(m.length){L.push('## Key moments','');for(const x of m)L.push(`- **[${fmt(x.t)}] ${x.label}**${x.text?' — '+x.text:''}${clipMap?` · clip: \`${x.file}\``:''}`);L.push('')}
- const sl=S.events.filter(e=>e.kind==='slide'&&!e.del);
- if(sl.length){L.push('## Slides','');for(const e of sl)L.push(`- [${fmt(e.t)}] Slide ${e.n}${slideFiles?` · \`${slideFiles[e.id]}\``:''}`);L.push('')}
+ if(m.length){L.push('## Key moments','');for(const x of m)L.push(`- **[${fmt(x.t)}] ${x.label}**${x.text?' — '+x.text:''}${clips?` · audio: \`${clips[x.file]||x.file}\``:''}`);L.push('')}
  L.push('## Timeline','');
  for(const e of items()){const t=`**[${fmt(e.t)}]**`;
   if(e.kind==='speech')L.push(`${t}${e.q?' *(question)*':''} ${e.text}`,'');
-  else if(e.kind==='slide')L.push(`${t} **SLIDE ${e.n}**${slideFiles?` — ![Slide ${e.n}](<${slideFiles[e.id]}>)`:''}`,'');
-  else if(e.kind==='flag')L.push(`${t} **★ ${e.tag.toUpperCase()}**${e.text?' — '+e.text:''}`,'');
+  else if(e.kind==='slide')L.push(`${t} **SLIDE ${e.n}**${slideFiles?.[e.id]?` — ![Slide ${e.n}](<${slideFiles[e.id]}>)`:''}`,'');
+  else if(e.kind==='flag')L.push(`${t} **★ ${e.tag.toUpperCase()}**${e.text?' — '+e.text:ST?.autoFlag?.[e.id]?' — '+ST.autoFlag[e.id]:''}`,'');
   else if(e.kind==='note')L.push(`${t} **MY NOTE** — ${e.text}`,'');
-  else if(e.kind==='gap'){const f=S.fills[e.key];L.push(`${t} **RESPONSE** — ${f?f:'_[not captured — listen and fill in]_'}`,'')}
+  else if(e.kind==='answer')L.push(`**[${fmt(e.at)}] ANSWER** — ${e.ans||'_No answer was heard._'}${e.src==='relisten'?' _(quiet; check the clip)_':''}`,'');
   else if(e.kind==='sys')L.push(`${t} _${e.text}_`,'')}
- L.push('---','','## For Claude','',
-  `Curate this ${T.name.toLowerCase()} session into clean, easy-to-read notes. Keep everything chronological and keep the [m:ss] timestamps on headings and key points so I can jump to the audio. Fold each slide into the section where it was shown. Highlight the starred key moments, list any blank responses as open items, and end with a short summary${S.type==='meeting'?', decisions and action items with owners':S.type==='work'?', decisions, to-dos and the parking lot':S.type==='class'?', assignments and due dates, and terms to review':''}.`);
- return L.join('\n');
-}
-function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-const base=()=>`${slug(S.title)} ${(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date(S.created))}`;
-$('#mdBtn').onclick=()=>dl(new Blob([notesMd()],{type:'text/markdown'}),base()+' notes.md');
-$('#wavBtn').onclick=()=>dl(wav(cut(A.keep)),base()+' trimmed.wav');
-$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(notesMd());toast('Notes copied')}catch{toast('Copy was blocked. Use Notes only (.md) instead.')}};
+ return L.join('\n')}
+function transcriptTxt(){return paras().filter(p=>p.kind==='speech').map(p=>`[${fmt(p.t)}] ${p.text}`).join('\n\n')}
+function standaloneStudy(slidePath){const css=$('#studyCss').textContent;
+ const vars=':root{--bg:#fff;--ink:#111;--mute:#5d6168;--panel:#f3f4f6;--line:#d9dce1;--track:#111;--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}body{margin:0;padding:24px 16px;background:#fff}';
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(S.title)} – study notes</title><style>${vars}${css}</style></head><body>${studyHTML(ST,{slidePath})}</body></html>`}
+let mw=null,mwN=0;const mwCb={};
+function mp3(int16,onP){return new Promise(res=>{
+ if(!int16.length)return res(null);
+ try{if(!mw){mw=new Worker('mp3worker.js');mw.onmessage=e=>{const c=mwCb[e.data.id];if(!c)return;if(e.data.p!=null){c.p?.(e.data.p);return}delete mwCb[e.data.id];c.r(e.data.blob||null)};mw.onerror=()=>{for(const k in mwCb){mwCb[k].r(null);delete mwCb[k]}mw=null}}
+  const id=++mwN;mwCb[id]={r:b=>res(b||wav(int16)),p:onP};const buf=int16.slice().buffer;mw.postMessage({id,buf},[buf])}
+ catch{res(wav(int16))}})}
+const extOf=b=>b.type==='audio/mpeg'?'.mp3':'.wav';
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
-async function makeZip(files){// files: [{name, blob}] stored uncompressed
+async function deflate(u8){if(typeof CompressionStream==='undefined')return null;try{return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}catch{return null}}
+async function makeZip(files){
  const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
  for(const f of files){const nm=enc.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
-  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
-  h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
-  parts.push(h.buffer,nm,data);
-  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
-  c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
-  cen.push(c.buffer,nm);off+=30+nm.length+data.length}
+  let body=data,method=0;if(f.z){const c=await deflate(data);if(c&&c.length<data.length){body=c;method=8}}
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,method,true);
+  h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,body.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(h.buffer,nm,body);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,method,true);
+  c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,body.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+body.length}
  let cs=0;for(const x of cen)cs+=x.byteLength;
  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
-$('#zipBtn').onclick=async()=>{
- const b=$('#zipBtn');b.disabled=true;b.textContent='Building…';
- try{
-  const dir=base()+'/',files=[],add=(n,blob)=>files.push({name:dir+n,blob});
-  const imgs=await imgsFor(S.id),byId=Object.fromEntries(imgs.map(i=>[i.id,i.blob])),slideFiles={};
-  for(const e of S.events.filter(e=>e.kind==='slide'&&!e.del)){const bl=byId[e.img];if(!bl)continue;const ext=(bl.type.split('/')[1]||'jpg').replace('jpeg','jpg');
-   const f=`slides/slide ${String(e.n).padStart(2,'0')} ${fmtF(e.t)}.${ext}`;slideFiles[e.id]=f;add(f,bl)}
-  add('notes.md',new Blob([notesMd(true,slideFiles)]));
-  for(const x of moments())add(x.file,wav(cut(clipSegs(x.t0,x.t1))));
-  add('audio/trimmed.wav',wav(cut(A.keep)));
-  if($('#incFull').checked)add('audio/full.wav',wav(PCM));
-  add('session.json',new Blob([JSON.stringify({...S,frames:undefined},null,1)]));
-  dl(await makeZip(files),base()+'.zip');toast('Package downloaded')
- }catch(e){toast('Export failed: '+e.message,5000)}
- b.disabled=false;b.textContent='Download package (.zip)'};
+const base=()=>`${slug(S.title)} ${(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date(S.created))}`;
+async function buildZip(bar=()=>{},msg=()=>{}){
+ ST=study();const dir=base()+'/',files=[],add=(n,blob,z)=>files.push({name:dir+n,blob,z});
+ const imgs=await imgsFor(S.id),byId=Object.fromEntries(imgs.map(i=>[i.id,i.blob])),slideFiles={};
+ for(const e of S.events.filter(e=>e.kind==='slide'&&!e.del)){const bl=byId[e.img];if(!bl)continue;const ext=(bl.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+  const f=`slides/slide ${String(e.n).padStart(2,'0')} ${fmtF(e.t)}.${ext}`;slideFiles[e.id]=f;add(f,bl)}
+ const clips={};
+ if(PCM&&PCM.length){const m=moments(),jobs=[['audio/Trimmed recording',cut(A.keep)],...m.map(x=>[x.file,cut(clipSegs(x.t0,x.t1))])];
+  if($('#incFull').checked)jobs.push(['audio/Full recording',PCM]);
+  const tot=jobs.reduce((t,j)=>t+j[1].length,0);let doneN=0;
+  for(const[n,pcm]of jobs){msg(`Packing the ZIP: compressing audio… ${Math.round(doneN/Math.max(1,tot)*100)}%`);
+   const b=await mp3(pcm,f=>{bar((doneN+f*pcm.length)/tot);msg(`Packing the ZIP: compressing audio… ${Math.round((doneN+f*pcm.length)/tot*100)}%`)});doneN+=pcm.length;
+   if(b){add(n+extOf(b),b);clips[n]=n+extOf(b)}}}
+ add('Study notes.html',new Blob([standaloneStudy(slideFiles)],{type:'text/html'}),true);
+ add('Study notes.md',new Blob([studyMd(ST)]),true);
+ add('Full timeline.md',new Blob([notesMd(clips,slideFiles)]),true);
+ add('Transcript.txt',new Blob([transcriptTxt()]),true);
+ add('session.json',new Blob([JSON.stringify({...S,frames:undefined},null,1)]),true);
+ msg('Packing the ZIP…');
+ zipBlob=await makeZip(files);zipName=base()+'.zip';zipStale=false;
+ $('#zipMsg').textContent=`ZIP ready: ${(zipBlob.size/1048576).toFixed(1)} MB with the study notes, full timeline, transcript, slides and audio.`;
+ $('#zipBtn').textContent='Save ZIP'}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+$('#zipBtn').onclick=async()=>{const b=$('#zipBtn');
+ if(piping){toast('Still finishing. The ZIP will be ready in a moment.');return}
+ if(!zipBlob||zipStale){b.disabled=true;b.textContent='Packing…';try{await buildZip(()=>{},t=>b.textContent=t.replace('Packing the ZIP: ',''))}catch(e){toast('Packing failed: '+e.message,5000)}b.disabled=false;b.textContent='Tap to save ZIP';return}
+ const file=new File([zipBlob],zipName,{type:'application/zip'});
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:zipName})}else dl(zipBlob,zipName);if(!S.audioRemoved)$('#spaceBox').hidden=false}
+ catch(e){if(e.name!=='AbortError'){dl(zipBlob,zipName);if(!S.audioRemoved)$('#spaceBox').hidden=false}}};
+$('#pdfBtn').onclick=()=>{showTab('study');setTimeout(()=>{try{window.print()}catch{toast('Printing is blocked here. Use Share notes, or open Study notes.html from the ZIP.',5000)}},50)};
+$('#shareBtn').onclick=async()=>{const text=studyMd(ST||study());
+ try{if(navigator.share){await navigator.share({title:S.title+' – study notes',text})}else{await navigator.clipboard.writeText(text);toast('Study notes copied')}}
+ catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(text);toast('Study notes copied')}catch{toast('Sharing was blocked.')}}}};
+$('#freeBtn').onclick=async()=>{const b=$('#freeBtn');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to remove the audio';return}
+ await txm('pcm','readwrite',t=>t.objectStore('pcm').delete(pcmRange(S.id)));S.audioRemoved=true;PCM=new Int16Array(0);await save();
+ $('#spaceBox').hidden=true;$('#playerBar').hidden=true;$('#aud').removeAttribute('src');toast('Audio removed from this phone. Notes and slides are still here.',4000)};
 
 /* ---------- boot ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
