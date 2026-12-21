@@ -68,6 +68,70 @@
     </div>
   </section>
 
+  <section class="wrap section" aria-labelledby="widget-title" id="widget" style="padding-bottom:72px">
+    <p class="eyebrow">Free for your phone</p>
+    <h2 id="widget-title" class="h2" style="margin-bottom:8px">RUFFHOUSE Countdown widget</h2>
+    <p class="muted" style="margin:0 0 24px;font-size:17px;max-width:680px">Put the countdown on your Home Screen. The days left and a live timer to doors, with the crew partying on it: a new scene every hour, more hype as 3/13 gets closer, and one of them asleep in bed late at night. Tap it to come back here.</p>
+    <div class="rhw-scenes">
+      <figure><img src="images/widget/medium-dj.png" alt="Widget with the DJ set scene: critters dancing around a rainbow DJ booth" width="676" height="316" loading="lazy"><figcaption>DJ set</figcaption></figure>
+      <figure><img src="images/widget/medium-bounce.png" alt="Widget with the bounce house scene: three critters bouncing over an inflatable castle" width="676" height="316" loading="lazy"><figcaption>Bounce house</figcaption></figure>
+      <figure><img src="images/widget/medium-disco.png" alt="Widget with the disco floor scene: four critters dancing under a disco ball" width="676" height="316" loading="lazy"><figcaption>Disco floor</figcaption></figure>
+      <figure><img src="images/widget/medium-speaker.png" alt="Widget with the speaker stack scene: critters dancing around a speaker" width="676" height="316" loading="lazy"><figcaption>Speaker stack</figcaption></figure>
+      <figure><img src="images/widget/mood-hyped.png" alt="Widget in the final week: 5 DAYS on a purple background" width="676" height="316" loading="lazy"><figcaption>Final week</figcaption></figure>
+      <figure><img src="images/widget/night-medium.png" alt="Widget at night: a critter asleep in bed with a sleep mask" width="676" height="316" loading="lazy"><figcaption>Bedtime</figcaption></figure>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <h3 style="margin:0 0 6px;font-size:22px;color:#fff">Add it in 4 steps</h3>
+      <p class="muted" style="margin:0 0 16px">Works on any iPhone or iPad with the free Scriptable app.</p>
+      <ol class="rhw-steps">
+        <li>Get <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a> from the App Store.</li>
+        <li>Tap <b>Copy the script</b>. In Scriptable, tap <b>+</b>, paste, and name it <b>RUFFHOUSE Countdown</b>.</li>
+        <li>Touch and hold your Home Screen, tap <b>Edit</b>, then <b>Add Widget</b>. Pick <b>Scriptable</b> and a size.</li>
+        <li>Touch and hold the new widget, tap <b>Edit Widget</b>, and set <b>Script</b> to <b>RUFFHOUSE Countdown</b>.</li>
+      </ol>
+      <div class="btns" style="margin-top:18px">
+        <button class="btn btn-solid" type="button" id="rhw-copy" style="border:0;cursor:pointer">Copy the script</button>
+        <a class="btn btn-ghost" href="widget/RUFFHOUSE-Countdown.js" download>Download the script</a>
+      </div>
+      <p class="muted" id="rhw-status" role="status" style="margin:12px 0 0;font-size:15px"></p>
+      <p class="muted" style="margin:14px 0 0;font-size:15px">Want it on your Lock Screen too? Add a Scriptable widget there the same way.</p>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <h3 style="margin:0 0 6px;font-size:22px;color:#fff">Apple Watch faces</h3>
+      <p class="muted" style="margin:0 0 16px">Save these to Photos, put them in an album, then in the Watch app go to Face Gallery, pick Photos and choose that album.</p>
+      <div class="rhw-watch">
+        <a href="images/watch/ruffhouse-watch-dj-set.png" download><img src="images/watch/ruffhouse-watch-dj-set.png" alt="Watch face: DJ set" width="832" height="992" loading="lazy"></a>
+        <a href="images/watch/ruffhouse-watch-bounce-house.png" download><img src="images/watch/ruffhouse-watch-bounce-house.png" alt="Watch face: bounce house" width="832" height="992" loading="lazy"></a>
+        <a href="images/watch/ruffhouse-watch-disco-floor.png" download><img src="images/watch/ruffhouse-watch-disco-floor.png" alt="Watch face: disco floor" width="832" height="992" loading="lazy"></a>
+        <a href="images/watch/ruffhouse-watch-speaker-stack.png" download><img src="images/watch/ruffhouse-watch-speaker-stack.png" alt="Watch face: speaker stack" width="832" height="992" loading="lazy"></a>
+        <a href="images/watch/ruffhouse-watch-bedtime.png" download><img src="images/watch/ruffhouse-watch-bedtime.png" alt="Watch face: bedtime" width="832" height="992" loading="lazy"></a>
+      </div>
+    </div>
+    <style>
+      .rhw-scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+      .rhw-scenes figure{margin:0;position:relative}
+      .rhw-scenes img{width:100%;height:auto;display:block;border-radius:20px}
+      .rhw-scenes figcaption{margin-top:8px;font-size:14px;font-weight:500;color:var(--muted)}
+      .rhw-steps{margin:0;padding-left:1.3em;line-height:1.6;font-size:17px}.rhw-steps li{margin:4px 0}.rhw-steps b{color:#fff}
+      .rhw-watch{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+      .rhw-watch img{width:100%;height:auto;display:block;border-radius:22px;border:1px solid var(--line)}
+      #rhw-copy:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    </style>
+    <script>
+      document.getElementById('rhw-copy').addEventListener('click', async function () {
+        var status = document.getElementById('rhw-status');
+        try {
+          var res = await fetch('widget/RUFFHOUSE-Countdown.js', {cache: 'no-store'});
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          await navigator.clipboard.writeText(await res.text());
+          status.textContent = 'Copied! Now paste it into a new script in Scriptable.';
+        } catch (e) {
+          status.textContent = "Couldn't copy here. Tap Download the script instead, then open it in Scriptable.";
+        }
+      });
+    </script>
+  </section>
+
   <section class="wrap section">
     <img src="images/rh-banner.jpg" alt="RUFFHOUSE banner art: four neon party animals dancing" style="width:100%;border-radius:24px" loading="lazy">
   </section>
