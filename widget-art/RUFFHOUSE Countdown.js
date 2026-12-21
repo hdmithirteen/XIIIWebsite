@@ -102,9 +102,9 @@ async function drawScene(W, H, c, mood) {
   }
   return dc.getImage();
 }
-// tucked in: bed behind, critter, a slim blanket over its lower half, sleep mask on its eye (a bit off, on purpose)
+// in bed: bed behind, critter, sleep mask on its eye (a bit off, on purpose)
 async function drawSleepy(h) {
-  const [bed, critter, blanket, mask] = await Promise.all(["bed.png", sleeper.n + ".png", "blanket.png", "sleepmask.png"].map(loadImage));
+  const [bed, critter, blanket, mask] = await Promise.all(["bed.png", sleeper.n + ".png", null, "sleepmask.png"].map(n => n ? loadImage(n) : null));
   const bw = 1.15 * h, bh = bed ? bw * bed.size.height / bed.size.width : 0.82 * h, ch = 0.9 * h;
   const cw = critter ? ch * critter.size.width / critter.size.height : 0.7 * ch;
   const lw = 0.95 * bw, lh = blanket ? lw * blanket.size.height / blanket.size.width : 0.33 * lw;
@@ -112,7 +112,6 @@ async function drawSleepy(h) {
   const dc = new DrawContext(); dc.size = new Size(bw, bt + bh); dc.opaque = false; dc.respectScreenScale = true;
   if (bed) dc.drawImageInRect(bed, new Rect(0, bt, bw, bh));
   if (critter) dc.drawImageInRect(critter, new Rect(cx, 0, cw, ch));
-  if (blanket) dc.drawImageInRect(blanket, new Rect((bw - lw) / 2, lt, lw, lh));
   if (mask) { const mw = sleeper.mask * cw, mh = mw * mask.size.height / mask.size.width;
     dc.drawImageInRect(mask, new Rect(cx + (sleeper.ex + 0.04) * cw - mw / 2, (sleeper.ey + 0.02) * ch - mh / 2, mw, mh)); }
   return dc.getImage();
