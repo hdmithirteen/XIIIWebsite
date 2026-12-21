@@ -1,0 +1,9 @@
+{
+  "_help": "Controls every RUFFHOUSE Countdown widget. Edit, commit to the ruffhouse-widget-art branch, and widgets pick it up within about 6 hours. Days are days left until Sat 3/13/27. Night hours are whole hours, 24-hour clock, in each viewer's own time zone. To add mood art, upload e.g. bunny-hyped.png (moods: chill, excited, hyped, party, over) and add \"bunny-hyped\" to moodArt; anything not listed uses the plain sticker.",
+  "excitedDays": 30,
+  "hypedDays": 7,
+  "nightFromHour": 23,
+  "nightToHour": 6,
+  "doors": "10 PM",
+  "moodArt": []
+}
