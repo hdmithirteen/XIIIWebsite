@@ -21,7 +21,6 @@ const GROUND = { chill: ["#1A1A1A", "#0D0D0D"], excited: ["#1A1A1A", "#0D0D0D"],
 // the 11 characters: where each one's eye sits on its sticker (share of width, height) and how wide its sleep mask is
 const CREW = [
   ["deer", 0.575, 0.255, 0.5], ["goat", 0.527, 0.195, 0.5], ["coyote", 0.579, 0.205, 0.5], ["fox", 0.559, 0.195, 0.5], ["bunny", 0.47, 0.26, 0.65], ["jackalope", 0.5, 0.275, 0.65], ["birdy", 0.414, 0.255, 0.45], ["doggy", 0.52, 0.178, 0.5], ["puppy", 0.377, 0.154, 0.5], ["kitty", 0.549, 0.213, 0.55], ["turkey", 0.551, 0.195, 0.5]].map(([n, ex, ey, mask]) => ({ n, ex, ey, mask }));
-const SYMBOLS = ["hare.fill", "bird.fill", "dog.fill", "cat.fill", "pawprint.fill"];   // Lock Screen stand-ins (it shows no pictures)
 
 // scenes: [file or crew slot (@n), center x, bottom, height (shares of the box)]
 const SCENES = {   // drawn back to front
@@ -162,7 +161,7 @@ async function build(family) {
   const w = new ListWidget();
   w.url = LINK;
   w.refreshAfterDate = new Date((hourIndex + 1) * 3600e3 + 30e3);   // a new scene each hour
-  const symbol = night ? "moon.zzz.fill" : SYMBOLS[today % SYMBOLS.length];
+  const symbol = "dog.fill";   // the Lock Screen shows no pictures: a dog stands in for the crew
 
   if (family.startsWith("accessory")) {
     w.addAccessoryWidgetBackground = family === "accessoryCircular";
@@ -201,8 +200,8 @@ async function build(family) {
     const left = row.addStack(); left.layoutVertically();
     await addTitle(left, 16); left.addSpacer(); addCount(left, c, mood, night, 48, 15);
     row.addSpacer();
-    const art = night ? await drawSleepy(100) : await drawScene(170, 120, c, mood);
-    const i = row.addImage(art); i.imageSize = night ? fitH(art, 112) : new Size(170, 120);
+    const art = night ? await drawSleepy(100) : await drawScene(166, 120, c, mood);
+    const i = row.addImage(art); i.imageSize = night ? fitH(art, 112) : new Size(166, 120);
     return w;
   }
   // large and extra large
@@ -212,7 +211,7 @@ async function build(family) {
   const d = w.addText("Sat, Mar 13 · Bounce Empire · Lafayette, CO"); d.font = Font.semiboldRoundedSystemFont(14); d.textColor = GRAY; d.minimumScaleFactor = 0.7; d.lineLimit = 1;
   w.addSpacer();
   const row = w.addStack(); row.addSpacer();
-  const size = night ? new Size(xl ? 240 : 170, xl ? 228 : 162) : new Size(xl ? 420 : 290, xl ? 280 : 190);
+  const size = night ? new Size(xl ? 240 : 170, xl ? 228 : 162) : new Size(xl ? 420 : 300, xl ? 300 : 168);
   const art = night ? await drawSleepy(size.height * 0.95) : await drawScene(size.width, size.height, c, mood);
   const i = row.addImage(art); i.imageSize = night ? fitH(art, size.height) : size; row.addSpacer();
   return w;
