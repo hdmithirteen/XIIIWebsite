@@ -78,8 +78,8 @@ function isNight(c, mood) {
 }
 const hourIndex = Math.floor(now.getTime() / 3600e3);
 const pose = hourIndex % 4;
-const lineup = [0, 1, 2, 3].map(j => (today * 4 + j) % CREW.length);   // today's crew: 4 of the 11
-const party = [0, 1, 2, 3, 4].map(j => (today * 4 + j) % CREW.length);  // scenes take up to 5 of them
+const lineup = [0, 1, 2, 3].map(j => (hourIndex * 5 + j * 2) % CREW.length);   // this hour's crew: a new mix every hour
+const party = [0, 1, 2, 3, 4].map(j => (hourIndex * 5 + j * 2) % CREW.length);  // scenes take up to 5 of them
 const sleeper = CREW[(today * 7) % CREW.length];                       // tonight's sleeper
 
 // ---- drawing: each scene is painted into one picture
