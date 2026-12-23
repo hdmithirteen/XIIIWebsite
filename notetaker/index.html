@@ -180,6 +180,11 @@ select{background:var(--fill)}
 @media(max-width:520px){.sheet .topic .tb{grid-template-columns:minmax(0,1fr)}.sheet .sthumb{max-width:240px}}
 .sheet .sthumb{width:100%;border-radius:8px;display:block;cursor:zoom-in}
 .sheet .terms{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}.sheet .terms li{margin:0;background:var(--fill);border-radius:999px;padding:3px 12px;font-size:15px;font-weight:500}
+.sheet .mi h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:18px}
+.sheet .stag{font:600 12px/1 -apple-system,system-ui,sans-serif;color:var(--amber);background:light-dark(#fff4e5,#2b1d05);border-radius:5px;padding:4px 7px;min-height:0;border:0}
+.sheet .mi ul{margin-top:2px}.sheet .mi li{margin:4px 0}
+.sheet li.sl{font-weight:500}
+.sheet li.star::marker{color:var(--red)}.sheet li.star b{color:var(--red);font-weight:600}
 .sheet .note{background:var(--fill);border-radius:10px;padding:10px 12px;color:var(--mute);font-size:15px}
 .sheet .sfoot{color:var(--mute);font-size:13px;margin-top:26px}
 .sheet .q-auto{font-size:13px;color:var(--mute)}
@@ -615,7 +620,7 @@ function buildSents(){
  const flush=()=>{if(!buf.trim())return;const re=/[^.!?]+(?:[.!?]+["')\]]*|$)/g;let m;
   while((m=re.exec(buf))){const raw=m[0].trim();if(!raw)continue;let t=marks[0].t;for(const k of marks)if(k.at<=m.index)t=k.t;
    const whole=/^[A-Z0-9"'“]/.test(raw)&&/[.!?]["')\]]*$/.test(raw);const text=polish(clean(raw));if(!text)continue;
-   out.push({t,text,raw,w:text.split(/\s+/).length,q:/\?["')\]]*$/.test(raw)&&text.split(/\s+/).length>=4,whole})}
+   const w=text.split(/\s+/).length;out.push({t,text,raw,w,q:/\?["')\]]*$/.test(raw)&&w>=4&&w<=22&&QSTART.test(text),whole})}
   buf='';marks=[]};
  for(const e of sp){const txt=clean(S.edits[e.id]!=null?S.edits[e.id]:e.text);if(!txt)continue;
   if(e.t-last>6000&&/[.!?]["')\]]*\s*$/.test(buf))flush();
@@ -624,6 +629,7 @@ function buildSents(){
  flush();return out}
 const META=/\b(today we|we're going to|we are going to|i'm going to|i am going to|let's|let me|any questions|you guys|raise your hand|next slide|this slide|go ahead|i want you to|can you see|can everyone|everyone see|good morning|good afternoon|welcome|thank you|thanks|see you|last time|right now|over here|click|turn to page)\b/i;
 const VAGUE=/^(it|this|that|these|those|they|he|she|there|here|which|who)\b/i;
+const QSTART=/^(?:(?:so|and|but|now|okay|ok|well)[,\s]+)*(who|what|when|where|why|how|which|whose|is|are|was|were|do|does|did|can|could|would|should|will|has|have|any|anyone|anybody|isn't|aren't|don't|doesn't|didn't|can't|won't)\b/i;
 function buildPairs(){
  const P=[],n=A.act.length,fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS))),used=new Set();S.fillAuto=S.fillAuto||{};
  const add=(qi,flag)=>{const q=qi>=0?SENTS[qi]:null,qt=q?q.t:flag.t,qEnd=q?q.t+Math.max(1500,q.w*380):flag.t+800;
@@ -631,7 +637,7 @@ function buildPairs(){
   const ans=[];let words=0;const j0=q?qi+1:SENTS.findIndex(s=>s.t>flag.t);
   if(j0>=0)for(let j=j0;j<SENTS.length;j++){const s=SENTS[j];if(s.t-qEnd>45000||s.q)break;if(s.w<3)continue;ans.push(s);words+=s.w;if(ans.length>=2||words>=45)break}
   let cnt=0,first=-1;for(let j=fi(qEnd);j<fi(qEnd+20000);j++)if(A.act[j]){cnt++;if(first<0)first=j}
-  const heard=ans.filter(s=>!META.test(s.text)||ans.length===1).map(s=>s.text).join(' '),fill=S.fills[key],auto=S.fillAuto[key];
+  const aa=ans.filter(s=>!META.test(s.text)||ans.length===1),heard=(aa[0]&&aa[0].w<8?aa.slice(0,2):aa.slice(0,1)).map(s=>compress(s.text,24)).join(' '),fill0=S.fills[key],auto=S.fillAuto[key],fill=fill0&&auto?compress(fill0.split(/(?<=[.!?])\s+/).slice(0,2).join(' '),28):fill0;
   const mine=fill!=null&&!auto;
   const before=!q&&flag?[...SENTS].reverse().find(s=>s.t<=flag.t+1000&&flag.t-s.t<15000&&isQ(s.text)):null;
   P.push({key,qt,qEnd,flag:!!flag,q:q?q.text:before?before.text:'A question was asked here, but the words weren\'t caught.',
@@ -651,77 +657,134 @@ function moments(){const L=+$('#clipLen').value*1000;const m=[];
  for(const p of PAIRS)if(p.flag||p.src==='relisten'||p.needsListen)m.push({t:p.qt,label:'Question and answer',text:p.q,t0:p.qt-3000,t1:Math.max(p.qEnd+20000,p.qt+L/2)});
  return m.sort((a,b)=>a.t-b.t).map((x,i)=>({...x,file:`audio/key-moments/${String(i+1).padStart(2,'0')} ${fmtF(x.t)} ${slug(x.label)}`}))}
 
-/* ---------- study notes (written on the device from transcript, flags, slides and notes) ---------- */
+/* ---------- study notes (written on the device from slides, transcript, flags and notes) ---------- */
+// Make spoken sentences read like notes: drop hedges, filler and lead-in clauses, and keep long ones to their core clause.
+const SWAP=[[/\bin order to\b/gi,'to'],[/\ba lot of\b/gi,'many'],[/\blots of\b/gi,'many'],[/\b(is|are) able to\b/gi,'can'],[/\ballows? you to\b/gi,'lets you'],[/\bjust about\b/gi,'almost'],[/\bthe fact that\b/gi,'that'],[/\bat this point in time\b/gi,'now'],[/\bdue to the fact that\b/gi,'because'],[/\bin terms of\b/gi,'for']];
+const HEDGE=/\b(really|very|just|actually|basically|essentially|literally|pretty much|kind of|sort of|obviously|of course|honestly|definitely|totally|super|quite|simply)\b\s*/gi;
+const LEADIN=/^(?:(?:i think|i believe|i guess|i'd say|i would say|you can see that|you'll see that|what this means is|the thing is|it turns out|remember that|keep in mind that|note that|the idea is that|what we see is|we can see that|you know what|here's the thing)[,:]?\s+)+/i;
+const SUBLEAD=/^(?:if|when|as|while|since|although|though|once|whenever|unless)\b[^,]{3,90},\s+/i;
+function compress(t,max=22){
+ let x=polish(t);for(const[a,b]of SWAP)x=x.replace(a,b);
+ x=x.replace(HEDGE,'').replace(LEADIN,'').replace(/\s*,\s*(?:you know|i mean|right)\s*,\s*/gi,', ').replace(/\s+/g,' ').trim();
+ const main=x.replace(SUBLEAD,'');if(main.split(/\s+/).length>=6)x=main;
+ let w=x.split(/\s+/);
+ if(w.length>max){const parts=x.split(/(?:;\s+|\s+—\s+|,\s+(?=(?:and|but|so|which|because|while|whereas|where|although)\b))/i);let out='';
+  for(const p of parts){const n=(out+' '+p).trim().split(/\s+/).length;if(!out||n<=max)out=(out?out+', ':'')+p.replace(/^(and|but|so)\s+/i,'');else break}
+  x=out;w=x.split(/\s+/);if(w.length>max+6)x=w.slice(0,max).join(' ').replace(/[,;:]?\s*\w*$/,'')+'…'}
+ x=x.replace(/[,;:\s]+$/,'');if(!/[.!?…]$/.test(x))x+='.';
+ return x?x[0].toUpperCase()+x.slice(1):''}
+const jac=(a,b)=>{const A=new Set(toks(a)),B=new Set(toks(b));if(!A.size||!B.size)return 0;let i=0;for(const w of A)if(B.has(w))i++;return i/Math.min(A.size,B.size)};
+
+/* slide reading (Tesseract, files hosted next to this page so it also works offline) */
+let ocrW=null;
+function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.append(s)})}
+async function ocrWorker(){if(ocrW)return ocrW;await loadScript('ocr/tesseract.min.js');
+ const u=p=>new URL(p,location.href).href;
+ ocrW=await Tesseract.createWorker('eng',1,{workerPath:u('ocr/worker.min.js'),corePath:u('ocr/core/'),langPath:u('ocr/lang'),gzip:true,workerBlobURL:false});return ocrW}
+async function prepImage(blob){const bm=await createImageBitmap(blob);const sc=Math.min(2,1800/bm.width);const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,c.width,c.height);const im=g.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256);let sum=0;
+ for(let i=0;i<d.length;i+=4){const y=(d[i]*3+d[i+1]*6+d[i+2])/10|0;d[i]=y;hist[y]++;sum+=y}
+ const n=d.length/4,mean=sum/n;let lo=0,hi=255,acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*.02){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*.02){hi=v;break}}
+ const inv=mean<110,span=Math.max(1,hi-lo);
+ for(let i=0;i<d.length;i+=4){let y=(d[i]-lo)*255/span;y=y<0?0:y>255?255:y;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
+ g.putImageData(im,0,0);return c}
+function parseOcr(data,H){
+ let lines=(data.lines||[]).map(l=>({text:l.text.replace(/^[\s•·▪●◦\-–—*>»«©®°]+/,'').replace(/^[eoaO0c]\s+(?=[A-Z])/,'').replace(/\s+/g,' ').trim(),conf:l.confidence,y:l.bbox.y0,h:l.bbox.y1-l.bbox.y0,x:l.bbox.x0}))
+  .filter(l=>{const t=l.text,letters=(t.match(/[A-Za-z]/g)||[]).length;return l.conf>=55&&t.length>=3&&letters/t.length>=.6&&!/^(https?:|www\.)/i.test(t)&&!/^\d+$/.test(t)});
+ if(!lines.length)return{title:'',lines:[]};
+ const hs=lines.map(l=>l.h).sort((a,b)=>a-b),med=hs[hs.length>>1];
+ const top=lines.filter(l=>l.y<H*.45).sort((a,b)=>b.h-a.h)[0];
+ let title='';if(top&&top.h>=med*1.25){title=top.text;lines=lines.filter(l=>l!==top)}
+ const out=[];for(const l of lines.sort((a,b)=>a.y-b.y)){const prev=out[out.length-1];
+  if(prev&&/^[a-z(]/.test(l.text)&&!/[.:!?]$/.test(prev.text)&&Math.abs(l.x-prev.x)<40)prev.text+=' '+l.text;else out.push({...l})}
+ return{title:title.replace(/[.:]+$/,''),lines:out.map(l=>l.text.replace(/\s+([,.;:])/g,'$1')).filter((t,i,a)=>a.indexOf(t)===i&&t.split(/\s+/).length>=2).slice(0,8)}}
+async function readSlides(bar,msg){
+ const slides=S.events.filter(e=>e.kind==='slide'&&!e.del);S.ocr=S.ocr||{};
+ const todo=slides.filter(s=>!S.ocr[s.img]);if(!todo.length)return;
+ msg('Getting the slide reader ready…');const w=await ocrWorker();
+ for(let i=0;i<todo.length;i++){const s=todo[i];bar(i/todo.length);msg(`Reading slide ${i+1} of ${todo.length}…`);
+  const r=await get('images',s.img).catch(()=>null);if(!r){S.ocr[s.img]={title:'',lines:[]};continue}
+  try{const c=await prepImage(r.blob);const{data}=await w.recognize(c);S.ocr[s.img]=parseOcr(data,c.height)}catch(e){S.ocr[s.img]={title:'',lines:[],err:String(e)}}
+  await save()}}
+
 function study(){
- const X=EXTRA[S.type]||EXTRA.general,evs=S.events.filter(e=>!e.del);
+ const X=EXTRA[S.type]||EXTRA.general,evs=S.events.filter(e=>!e.del),OCR=S.ocr||{};
  const slides=evs.filter(e=>e.kind==='slide').sort((a,b)=>a.t-b.t),flags=evs.filter(e=>e.kind==='flag'&&e.tag!==Q_TAG),notes=evs.filter(e=>e.kind==='note');
  const dur=S.samples/SR*1000;
  let bounds=slides.map(s=>({t:s.t,slide:s}));
- if(!bounds.length){const L=Math.max(300000,dur/6);for(let t=0;t<dur;t+=L)bounds.push({t,slide:null})}
+ if(!bounds.length){const L=Math.max(240000,dur/8);for(let t=0;t<dur;t+=L)bounds.push({t,slide:null})}
  else if(bounds[0].t>60000)bounds.unshift({t:0,slide:null});
  if(!bounds.length)bounds=[{t:0,slide:null}];
  const secs=bounds.map((b,i)=>({...b,end:bounds[i+1]?.t??Infinity,sents:[]}));
- const cand=SENTS.filter(s=>!s.q&&s.w>=7&&s.w<=40&&(s.whole||!SENTS.some(x=>x.whole))).map(s=>({...s}));
+ const whole=SENTS.some(x=>x.whole);
+ const cand=SENTS.filter(s=>!s.q&&s.w>=6&&(s.whole||!whole)).map(s=>{const short=compress(s.text);return{...s,short,sw:short.split(/\s+/).length}}).filter(s=>s.sw>=5);
  for(const s of cand)(secs.find(x=>s.t>=x.t&&s.t<x.end)||secs[0]).sents.push(s);
  const N=secs.length,df={},tf={};
  for(const sec of secs){const seen=new Set();for(const s of sec.sents)for(const w of toks(s.text))seen.add(w);for(const w of seen)df[w]=(df[w]||0)+1}
  for(const s of cand)for(const w of toks(s.text))tf[w]=(tf[w]||0)+1;
  const idf=w=>1+Math.log(1+N/(df[w]||1));
- for(const s of cand){let sc=0;for(const w of new Set(toks(s.text)))sc+=Math.log(1+tf[w])*idf(w);sc/=Math.sqrt(s.w);
+ for(const s of cand){let sc=0;for(const w of new Set(toks(s.short)))sc+=Math.log(1+tf[w])*idf(w);sc/=Math.sqrt(s.sw);
   if(CUE.test(s.text))sc*=1.4;if(flags.some(f=>s.t>=f.t-25000&&s.t<=f.t+10000))sc*=1.5;
-  if(META.test(s.text))sc*=.25;if(VAGUE.test(s.text))sc*=.55;if(/\b(i|me|my|you|your)\b/i.test(s.text))sc*=.8;if(s.w<10)sc*=.8;s.sc=sc}
- const used=new Set(),autoFlag={};
-
+  if(META.test(s.text))sc*=.2;if(VAGUE.test(s.short))sc*=.5;if(/\b(i|me|my|i'm|i've)\b/i.test(s.short))sc*=.75;if(/^i (was|got|saw|posted|built|went|had|did|wanted|remember)\b/i.test(s.short))sc*=.45;if(/\byou\b/i.test(s.short))sc*=.85;s.sc=sc}
+ const used=new Set(),autoFlag={},chosen=[];
+ const fresh=t=>!chosen.some(c=>jac(c,t)>.6);
+ const take=(s)=>{used.add(s);chosen.push(s.short);return{t:s.t,text:s.short}};
+ // flags first: they mark what you said mattered
  const key=flags.map(f=>{let text=(f.text||'').trim(),auto=false;
-  if(!text){const near=cand.filter(s=>s.t>=f.t-25000&&s.t<=f.t+10000&&!used.has(s)).sort((a,b)=>b.sc-a.sc).slice(0,2).sort((a,b)=>a.t-b.t);
-   near.forEach(s=>used.add(s));text=near.map(s=>s.text).join(' ');auto=!!text;if(auto)autoFlag[f.id]=text}
+  if(!text){const near=cand.filter(s=>s.t>=f.t-25000&&s.t<=f.t+10000&&!used.has(s)).sort((a,b)=>b.sc-a.sc)[0];if(near){text=take(near).text;auto=true;autoFlag[f.id]=text}}
+  else chosen.push(text);
   return{id:f.id,t:f.t,tag:f.tag,text,auto,grp:X.todoTags.includes(f.tag)?'todo':X.defTags.includes(f.tag)?'def':'key'}});
- const qa=PAIRS.filter(p=>p.flag||p.ans).slice(0,10),ansTxt=new Set(qa.flatMap(p=>[p.ans,p.q]).join(' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()));
- for(const s of cand)if(ansTxt.has(s.text))used.add(s);
- const pick=(re,max)=>cand.filter(s=>re.test(s.text)&&!used.has(s)).sort((a,b)=>b.sc-a.sc).slice(0,max).map(s=>(used.add(s),{t:s.t,text:s.text}));
- const todoS=pick(X.todoRe,8),defS=pick(X.defRe,6);
- const ranked=[...cand].sort((a,b)=>b.sc-a.sc),sum=[],per=new Map();
- const cap=Math.max(3,Math.min(5,Math.round(dur/600000)+2));
- for(const s of ranked){if(sum.length>=cap)break;if(used.has(s)||META.test(s.text)||VAGUE.test(s.text)||s.sc<ranked[0].sc*.35)continue;const sec=secs.find(x=>x.sents.some(y=>y.t===s.t&&y.text===s.text));
-  if((per.get(sec)||0)>=1&&per.size<Math.min(5,N))continue;per.set(sec,(per.get(sec)||0)+1);sum.push(s);used.add(s)}
- sum.sort((a,b)=>a.t-b.t);
- const todo=[...key.filter(k=>k.grp==='todo'),...todoS].sort((a,b)=>a.t-b.t);
- const defs=[...key.filter(k=>k.grp==='def'),...defS].sort((a,b)=>a.t-b.t);
- const per2=N>8?2:3;
- const topics=secs.map((sec,i)=>{const pool=sec.sents.filter(s=>!used.has(s)&&!sum.some(x=>x.text===s.text)&&!META.test(s.text)),clear=pool.filter(s=>!VAGUE.test(s.text));
-  const b=(clear.length>=per2?clear:pool).sort((a,b)=>b.sc-a.sc).slice(0,per2).sort((a,b)=>a.t-b.t);b.forEach(s=>used.add(s));
+ const qa=PAIRS.filter(p=>p.flag||p.ans).slice(0,8);
+ for(const p of qa){chosen.push(p.q);if(p.ans)chosen.push(p.ans)}
+ for(const s of cand)if(!fresh(s.short))used.add(s);
+ const pick=(re,max)=>cand.filter(s=>re.test(s.text)&&!used.has(s)&&!META.test(s.text)).sort((a,b)=>b.sc-a.sc).slice(0,max).map(take);
+ const todo=[...key.filter(k=>k.grp==='todo'),...pick(X.todoRe,6)].sort((a,b)=>a.t-b.t);
+ const defs=[...key.filter(k=>k.grp==='def'),...pick(X.defRe,6)].sort((a,b)=>a.t-b.t);
+ // main ideas, slide by slide: the slide's own words first, then the most informative things said while it was up
+ const hasOcr=slides.some(s=>OCR[s.img]?.lines?.length||OCR[s.img]?.title);
+ const budget=Math.max(10,Math.min(26,Math.round(dur/60000*.55)+8))-(hasOcr?Math.min(8,slides.length):0);
+ const totS=secs.reduce((t,x)=>t+x.sents.length,0)||1;
+ const groups=secs.map((sec,i)=>{const o=sec.slide?OCR[sec.slide.img]:null;
+  const slideLines=(o?.lines||[]).slice(0,7);
+  const k=sec.sents.length<2?sec.sents.length:Math.max(1,Math.min(5,Math.round(budget*sec.sents.length/totS)-Math.floor(slideLines.length/2)));
+  const pool=sec.sents.filter(s=>!used.has(s)&&!META.test(s.text)&&!slideLines.some(l=>jac(l,s.short)>.7)).sort((a,b)=>b.sc-a.sc),pts=[];
+  for(const s of pool){if(pts.length>=k)break;if(VAGUE.test(s.short)&&pool.filter(x=>!VAGUE.test(x.short)).length>pts.length)continue;if(!fresh(s.short))continue;pts.push(take(s))}
+  pts.sort((a,b)=>a.t-b.t);
+  const stars=key.filter(f=>f.grp==='key'&&f.t>=sec.t&&f.t<sec.end);
   const lt={};for(const s of sec.sents)for(const w of toks(s.text))lt[w]=(lt[w]||0)+1;
   const top=Object.entries(lt).filter(x=>x[1]>=2).sort((a,b)=>b[1]*idf(b[0])-a[1]*idf(a[0])).slice(0,3).map(x=>x[0]);
-  return{t:sec.t,slide:sec.slide,label:sec.slide?`Slide ${sec.slide.n}`:(N>1?`Part ${i+1}`:'Main points'),topic:top.join(', '),bullets:b}}).filter(x=>x.slide||x.bullets.length);
+  const label=o?.title||(top.length?top.map((w,j)=>j?w:w[0].toUpperCase()+w.slice(1)).join(', '):sec.slide?`Slide ${sec.slide.n}`:i===0?'Opening':`Part ${i+1}`);
+  return{t:sec.t,slide:sec.slide,label,slideLines,points:pts,stars}}).filter(g=>g.slideLines.length||g.points.length||g.stars.length||g.slide);
  const bi={};for(const s of cand){const w=toks(s.text);for(let i=0;i+1<w.length;i++){const k=w[i]+' '+w[i+1];bi[k]=(bi[k]||0)+1}}
  const terms=[...Object.entries(bi).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]),
   ...Object.entries(tf).filter(x=>x[1]>=3).sort((a,b)=>b[1]*idf(b[0])-a[1]*idf(a[0])).map(x=>x[0])]
   .filter((w,i,arr)=>arr.indexOf(w)===i&&!arr.some((o,j)=>j<i&&o.split(' ').includes(w))).slice(0,12);
- return{X,dur,sum,key:key.filter(k=>k.grp==='key'),todo,defs,qa,topics,terms,notes,autoFlag,hasText:SENTS.length>0}}
+ return{X,dur,groups,todo,defs,qa,terms,notes,autoFlag,hasText:SENTS.length>0,hasOcr}}
 function metaLine(){return[new Date(S.created).toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'}),fmt(S.samples/SR*1000)+' recorded'].filter(Boolean).join(' · ')}
 function studyHTML(st,o={}){
  const tm=t=>o.app?`<button class="tm" data-seek="${t}">${fmt(t)}</button>`:`<span class="tm">${fmt(t)}</span>`;
  const li=x=>`<li>${esc(x.text)} ${tm(x.t)}</li>`;
  const h=(c,t)=>`<h2 class="${c}">${esc(t)}</h2>`;
- const img=s=>{if(!s)return'';if(o.slidePath)return o.slidePath[s.id]?`<img class="sthumb" src="${esc(o.slidePath[s.id])}" alt="Slide ${s.n}">`:'';return`<img class="sthumb" data-img="${esc(s.img)}" alt="Slide ${s.n}">`};
+ const slideTag=s=>!s?'':o.app?`<button class="stag" data-slideimg="${esc(s.img)}">Slide ${s.n}</button>`:`<span class="stag">Slide ${s.n}</span>`;
  let x=`<article class="sheet"><h1>${esc(S.title)}</h1><p class="smeta">${esc(metaLine())}</p>`;
- if(!st.hasText)x+=`<p class="note">${piping?'The transcript is still being made. These notes will fill in when it finishes.':'No transcript yet, so these notes use only your flags, slides and notes.'}</p>`;
- if(st.sum.length)x+=h('s-sum','Main ideas')+`<ul>${st.sum.map(li).join('')}</ul>`;
- if(st.key.length)x+=h('s-key','Key points')+`<ul class="kp">${st.key.map(k=>`<li><b>${esc(k.tag)}</b> ${tm(k.t)}<br>${esc(k.text||'No words were caught right here. The audio clip is in the ZIP.')}</li>`).join('')}</ul>`;
- if(st.qa.length)x+=h('s-qa','Questions and answers')+`<dl class="qa">${st.qa.map(p=>`<dt>${esc(p.q)} ${tm(p.qt)}${p.flag?'<span class="flagq">flagged</span>':''}</dt>${p.ans?`<dd>${esc(p.ans)}${p.src==='relisten'?'<span class="q-auto"> (answer was quiet; double-check the clip)</span>':''}</dd>`:'<dd class="none">No answer was heard.</dd>'}`).join('')}</dl>`;
- if(st.todo.length)x+=h('s-todo',st.X.todoName)+`<ul>${st.todo.map(t=>`<li>${t.tag?`<b>${esc(t.tag)}:</b> `:''}${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
- if(st.defs.length)x+=h('s-def',st.X.defName)+`<ul>${st.defs.map(t=>`<li>${t.tag?`<b>${esc(t.tag)}:</b> `:''}${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
- if(st.topics.length)x+=h('s-top','Topic by topic')+st.topics.map(tp=>{const im=img(tp.slide);return`<section class="topic"><h3>${esc(tp.label)}${tp.topic?` <span class="sub">· ${esc(tp.topic)}</span>`:''} ${tm(tp.t)}</h3><div class="tb${im?'':' noimg'}">${im}${tp.bullets.length?`<ul>${tp.bullets.map(li).join('')}</ul>`:'<p class="smeta">Slide only. Nothing notable was said here.</p>'}</div></section>`}).join('');
+ if(!st.hasText)x+=`<p class="note">${piping?'Still working. These notes fill in as the transcript finishes.':'No transcript yet, so these notes use only your slides, flags and notes.'}</p>`;
+ if(st.groups.length){x+=h('s-sum','Main ideas');
+  for(const g of st.groups){x+=`<section class="mi"><h3>${slideTag(g.slide)}${esc(g.label)} ${tm(g.t)}</h3><ul>`;
+   x+=g.slideLines.map(l=>`<li class="sl">${esc(l)}</li>`).join('');
+   x+=g.stars.map(k=>`<li class="star"><b>${esc(k.tag)}:</b> ${esc(k.text||'flagged here; listen to the clip')} ${tm(k.t)}</li>`).join('');
+   x+=g.points.map(li).join('');
+   x+=`</ul></section>`}}
+ if(st.qa.length)x+=h('s-qa','Questions and answers')+`<dl class="qa">${st.qa.map(p=>`<dt>${esc(p.q)} ${tm(p.qt)}</dt>${p.ans?`<dd>${esc(p.ans)}${p.src==='relisten'?'<span class="q-auto"> · heard quietly</span>':''}</dd>`:'<dd class="none">No answer was heard.</dd>'}`).join('')}</dl>`;
+ if(st.todo.length)x+=h('s-todo',st.X.todoName)+`<ul>${st.todo.map(t=>`<li>${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
+ if(st.defs.length)x+=h('s-def',st.X.defName)+`<ul>${st.defs.map(t=>`<li>${esc(t.text||'(flagged)')} ${tm(t.t)}</li>`).join('')}</ul>`;
  if(st.terms.length>=3)x+=h('s-def','Terms to review')+`<ul class="terms">${st.terms.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
  if(st.notes.length)x+=h('s-qa','My notes')+`<ul>${st.notes.map(n=>li({t:n.t,text:n.text})).join('')}</ul>`;
- return x+`<p class="sfoot">Times are minutes into the recording. The full transcript and audio are in the ZIP.</p></article>`}
-function studyMd(st){const L=[`# ${S.title}`,'',`_${metaLine()}_`,''],b=(x)=>`- ${x.text} [${fmt(x.t)}]`;
- if(st.sum.length)L.push('## Main ideas','',...st.sum.map(b),'');
- if(st.key.length)L.push('## Key points','',...st.key.map(k=>`- **${k.tag}** [${fmt(k.t)}]: ${k.text||'(no words caught; see clip)'}`),'');
- if(st.qa.length)L.push('## Questions and answers','',...st.qa.flatMap(p=>[`**Q [${fmt(p.qt)}]:** ${p.q}`,'',`**A:** ${p.ans||'_No answer was heard._'}${p.src==='relisten'?' _(quiet; check the clip)_':''}`,'']));
- if(st.todo.length)L.push(`## ${st.X.todoName}`,'',...st.todo.map(t=>`- ${t.tag?`**${t.tag}:** `:''}${t.text||'(flagged)'} [${fmt(t.t)}]`),'');
- if(st.defs.length)L.push(`## ${st.X.defName}`,'',...st.defs.map(t=>`- ${t.tag?`**${t.tag}:** `:''}${t.text||'(flagged)'} [${fmt(t.t)}]`),'');
- if(st.topics.length){L.push('## Topic by topic','');for(const tp of st.topics){L.push(`### ${tp.label}${tp.topic?' · '+tp.topic:''} [${fmt(tp.t)}]`,'',...tp.bullets.map(b),'')}}
+ return x+`<p class="sfoot">Times are minutes into the recording. Slide photos, the full transcript and audio are in the ZIP.</p></article>`}
+function studyMd(st){const L=[`# ${S.title}`,'',`_${metaLine()}_`,''],b=x=>`- ${x.text} [${fmt(x.t)}]`;
+ if(st.groups.length){L.push('## Main ideas','');for(const g of st.groups){L.push(`### ${g.slide?`Slide ${g.slide.n}: `:''}${g.label} [${fmt(g.t)}]`,'',...g.slideLines.map(l=>`- ${l}`),...g.stars.map(k=>`- **${k.tag}:** ${k.text||'(flagged)'} [${fmt(k.t)}]`),...g.points.map(b),'')}}
+ if(st.qa.length)L.push('## Questions and answers','',...st.qa.flatMap(p=>[`**Q [${fmt(p.qt)}]:** ${p.q}`,'',`**A:** ${p.ans||'_No answer was heard._'}`,'']));
+ if(st.todo.length)L.push(`## ${st.X.todoName}`,'',...st.todo.map(t=>b({t:t.t,text:t.text||'(flagged)'})),'');
+ if(st.defs.length)L.push(`## ${st.X.defName}`,'',...st.defs.map(t=>b({t:t.t,text:t.text||'(flagged)'})),'');
  if(st.terms.length>=3)L.push('## Terms to review','',st.terms.join(' · '),'');
  if(st.notes.length)L.push('## My notes','',...st.notes.map(n=>b(n)),'');
  return L.join('\n')}
@@ -738,7 +801,7 @@ async function openReview(id){
  if(S.status!=='done'){S.samples=tot;S.frames=S.frames.slice(0,Math.ceil(tot/FR));S.status='done';S.recovered=true;await save();toast('Recovered everything saved up to the interruption.',4000)}
  $('#playerBar').hidden=!!S.audioRemoved;
  recompute(true);
- if(!S.pipeDone||S.asrPartial)runPipeline();else $('#pipe').hidden=true;
+ if(!S.pipeDone||S.asrPartial||S.events.some(e=>e.kind==='slide'&&!e.del&&!(S.ocr||{})[e.img])){if(S.pipe)delete S.pipe.zip;runPipeline()}else $('#pipe').hidden=true;
 }
 function recompute(audio){
  A=analyze();SENTS=buildSents();PAIRS=buildPairs();
@@ -762,7 +825,7 @@ function showTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.tog
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- the after-class pipeline ---------- */
-const STEPS=[['trim','Cutting silence'],['asr','Transcribing'],['ans','Listening again for quiet answers'],['notes','Writing notes'],['zip','Packing the ZIP']];
+const STEPS=[['trim','Cutting silence'],['asr','Transcribing'],['ans','Listening again for quiet answers'],['ocr','Reading slides'],['notes','Writing notes'],['zip','Packing the ZIP']];
 function renderSteps(){const p=S.pipe||{};$('#steps').innerHTML=STEPS.map(([k,l])=>`<li class="${p[k]||''}">${esc(l)}</li>`).join('')}
 let asr=null,asrName=null;
 async function loadAsr(model,bar,msg){
@@ -814,6 +877,7 @@ async function runPipeline(force){
  recompute(true);
  if(p.asr==='done'&&p.ans!=='done'&&asr){set('ans','now');try{await relisten(bar,msg);set('ans','done')}catch(e){set('ans','fail')}}
  else if(p.asr==='done'&&p.ans!=='done'&&!PAIRS.some(x=>x.needsListen))set('ans','done');
+ if(p.ocr!=='done'){set('ocr','now');try{await readSlides(bar,msg);set('ocr','done')}catch(e){set('ocr','fail');msg("Couldn't read the slides: "+(e.message||e))}}
  recompute(false);set('notes','done');
  set('zip','now');try{await buildZip(bar,msg);set('zip','done')}catch(e){set('zip','fail');msg('Packing failed: '+e.message)}
  S.pipeDone=true;await save();piping=false;renderAll();
@@ -834,6 +898,8 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!S||$('#review').hi
  else if(t.dataset?.edit||t.dataset?.ev){zipStale=true;setTimeout(()=>{SENTS=buildSents();PAIRS=buildPairs();ST=study();$('#studyIn').innerHTML=studyHTML(ST,{app:true});fillImgs($('#studyIn'))},900)}});
 document.addEventListener('click',e=>{
  const s=e.target.closest('[data-seek]');if(s&&A&&!S.audioRemoved){const a=$('#aud');if(!$('#study').hidden){showTab('tl')}a.currentTime=Math.max(0,mapT(+s.dataset.seek)/1000-2);a.play().catch(()=>{})}
+ const sb=e.target.closest('[data-slideimg]');if(sb){const u=urls.get(sb.dataset.slideimg);const open=src=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)};
+  if(u)open(u);else get('images',sb.dataset.slideimg).then(r=>{if(r){const v=URL.createObjectURL(r.blob);urls.set(sb.dataset.slideimg,v);open(v)}});return}
  const im=e.target.closest('.thumb,.sthumb');if(im){const src=im.tagName==='IMG'?im.src:im.querySelector('img').src;if(src){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)}}
  const rm=e.target.closest('[data-rm]');if(rm&&S&&!$('#review').hidden){if(!rm.dataset.armed){rm.dataset.armed=1;rm.textContent='Tap to confirm';return}
   const key=rm.dataset.rm;const it=paras().find(x=>(x.key||x.id)===key);(it?.parts||[S.events.find(x=>x.id===key)]).forEach(x=>{const ev=S.events.find(y=>y.id===x?.id);if(ev)ev.del=true});
