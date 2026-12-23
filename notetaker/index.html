@@ -98,7 +98,11 @@ textarea{min-height:60px;resize:vertical;font-size:16px;line-height:1.4}
 .chips button.hit{background:var(--red);color:#fff}.chips button.hit::before{background:#fff}
 .noteRow{display:flex;gap:8px;margin-top:10px}.noteRow input{flex:1}
 .sect{font-size:15px;font-weight:600;color:var(--mute);margin:22px 4px 8px}
-.cam video{width:100%;border-radius:10px;background:#000;aspect-ratio:4/3;object-fit:cover;display:block}
+#camWrap{position:relative;overflow:hidden;border-radius:10px;background:#000}
+.cam video{width:100%;max-height:62vh;object-fit:contain;display:block;transform-origin:50% 50%;transition:transform .15s}
+.zoom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(0,0,0,.4);border-radius:999px;padding:4px}
+.zoom button{min-height:36px;min-width:36px;border-radius:50%;color:#fff;font-size:13px;font-weight:600;padding:0}
+.zoom button.on{background:rgba(255,255,255,.22);color:#ffd60a}
 .camBtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.camBtns>*{flex:1}
 #camStart{margin-top:0}
 .qban{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:light-dark(#e5f0ff,#0b2340);color:var(--blue);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px;font-weight:600}
@@ -228,6 +232,7 @@ select{background:var(--fill)}
    <div class="name" id="liveTitle"></div>
    <div class="rec recording" id="recState"><div class="dot"></div><span id="clock">0:00</span></div>
    <div class="wave" id="wave" aria-hidden="true"></div>
+   <div class="hint" id="asrNote" style="text-align:center;margin:0"></div>
   </div>
   <div class="resume" id="resumeBar" hidden><span style="flex:1 1 200px"><b>Recording is on hold.</b> Your phone paused the microphone.</span><button class="btn blue sm" id="resumeBtn">Keep recording</button></div>
   <div class="ctrls">
@@ -236,7 +241,7 @@ select{background:var(--fill)}
    <div class="ctrl"><button class="cbtn" id="camBtn" aria-label="Capture slides with camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><div class="clabel">Slides</div></div>
   </div>
   <div class="card cam" id="camCard" hidden>
-   <div id="camWrap" hidden><video id="camVid" playsinline muted autoplay></video></div>
+   <div id="camWrap" hidden><video id="camVid" playsinline muted autoplay></video><div class="zoom" id="zoomRow"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="3">3×</button></div></div>
    <div class="camBtns" id="camLive" hidden><button class="btn red" id="snapBtn">Capture slide</button><button class="btn" id="camOff" style="flex:0 0 auto">Done</button></div>
    <label class="chk" id="autoWrap" hidden><input type="checkbox" id="autoSnap"> Capture automatically when the slide changes</label>
    <div class="camBtns" id="camStart"><button class="btn sm" id="scrBtn">Shared screen</button><button class="btn sm" id="upBtn">Choose photo</button><input type="file" id="upIn" accept="image/*" multiple hidden></div>
@@ -423,7 +428,7 @@ async function startRec(){
   const n=Math.max(0,Math.floor((a.length-1-pos)/ratio));const out=new Int16Array(n);let p=pos;
   for(let k=0;k<n;k++){const i=p|0,f=p-i;let v=a[i]*(1-f)+a[i+1]*f;frameBuf[frameN++]=v;if(frameN===FR)pushFrame();
    v=v>1?1:v<-1?-1:v;out[k]=v<0?v*32768:v*32767;p+=ratio}
-  const used=Math.floor(p);acc=a.slice(used);pos=p-used;pend.push(out);pendN+=n;S.samples+=n;
+  const used=Math.floor(p);acc=a.slice(used);pos=p-used;pend.push(out);pendN+=n;tailPush(out);S.samples+=n;
   if(pendN>=SR*5)flushPcm()};
  navigator.storage?.persist?.().catch(()=>{});
  await save();
@@ -434,7 +439,7 @@ function enterLive(){
  $('#tags').innerHTML=TYPES.general.tags.map(t=>`<button class="${t===Q_TAG?'q':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');$('#fTitle').value='';
  slideN=0;$('#slideCount').textContent='No slides yet.';$('#camCard').hidden=true;
  setRecUI();tick=setInterval(()=>{$('#clock').textContent=fmt(tNow());const lv=Math.max(0,Math.min(1,(lastDb+62)/50));levels.push(paused?0:lv);levels.shift();const bars=$('#wave').children;for(let i=0;i<bars.length;i++)bars[i].style.height=(4+levels[i]*40)+'px'},120);
- startRecog();keepAwake();
+ startRecog();keepAwake();bgStart();
 }
 const levels=new Array(36).fill(0);
 function setRecUI(){const r=$('#recState');r.className='rec '+(paused?'paused':'recording');$('#wave').parentElement.className='liveHead '+(paused?'paused':'');
@@ -449,7 +454,7 @@ $('#pauseBtn').onclick=()=>{paused=!paused;S.status=paused?'paused':'recording';
  if(paused){try{recog?.stop()}catch{}}else{ctx.resume();startRecog()}setRecUI();save()};
 $('#stopBtn').onclick=async()=>{
  if(!$('#stopBtn').dataset.armed){const b=$('#stopBtn');b.dataset.armed=1;b.textContent='Done';$('#stopLbl').textContent='Tap again to finish';setTimeout(()=>{delete b.dataset.armed;b.textContent='';$('#stopLbl').textContent='Stop'},3500);return}
- paused=true;clearInterval(tick);clearInterval(enterLive.w);try{recog?.stop()}catch{}recog=null;
+ paused=true;clearInterval(tick);clearInterval(enterLive.w);clearInterval(bgI);try{recog?.stop()}catch{}recog=null;
  await flushPcm();try{proc.disconnect()}catch{}stream.getTracks().forEach(t=>t.stop());ctx.close?.();
  stopCam();try{wake?.release()}catch{}
  S.status='done';S.ended=Date.now();await save();openReview(S.id);
@@ -516,14 +521,20 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!S)return;
 
 /* ---------- slides ---------- */
 let camStream=null,camMode=null,autoI=null,slideN=0,prevSig=null,lastSig=null,stable=0;
-const camConstraints={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
+const camConstraints={facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}};
+let zoomLvl=1,hwZoom=false;
+async function setZoom(z){zoomLvl=z;const v=$('#camVid'),tr=camStream?.getVideoTracks()[0],caps=tr?.getCapabilities?.()||{};
+ document.querySelectorAll('#zoomRow button').forEach(b=>b.classList.toggle('on',+b.dataset.z===z));
+ if(caps.zoom&&caps.zoom.max>1){try{await tr.applyConstraints({advanced:[{zoom:Math.max(caps.zoom.min||1,Math.min(caps.zoom.max,z))}]});hwZoom=true;v.style.transform='';return}catch{}}
+ hwZoom=false;v.style.transform=z>1?`scale(${z})`:''}
 async function storeSlide(blob,t){const id=uid();
  try{await put('images',{id,sid:S.id,blob})}catch(e){toast("Couldn't save that slide: "+e.message+'. Try again.',5000);return}
  slideN=S.events.filter(e=>e.kind==='slide').length+1;
  addEvent({kind:'slide',t:t??tNow(),img:id,n:slideN});$('#slideCount').textContent=`${slideN} slide${slideN>1?'s':''} saved.`;toast(`Slide ${slideN} saved`,1400);
  const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')))}
-function frameBlob(v){const w=v.videoWidth,h=v.videoHeight;if(!w)return Promise.resolve(null);const sc=Math.min(1,1920/w);const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
- c.getContext('2d').drawImage(v,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+function frameBlob(v){const w=v.videoWidth,h=v.videoHeight;if(!w)return Promise.resolve(null);const z=hwZoom?1:zoomLvl,sw=w/z,sh=h/z,sx=(w-sw)/2,sy=(h-sh)/2;
+ const sc=Math.min(1,3840/sw);const c=document.createElement('canvas');c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);
+ const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
 function sig(v){const c=sig.c||(sig.c=document.createElement('canvas'));c.width=48;c.height=27;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0,48,27);
  const d=g.getImageData(0,0,48,27).data,o=new Uint8Array(48*27);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
 const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length};
@@ -535,7 +546,8 @@ async function openCam(mode){
    attachMic(st);camStream=new MediaStream(st.getVideoTracks())}}
  catch(e){toast(mode==='screen'?'Screen capture was not started.':'Camera unavailable: '+(e.message||e.name),4000);lastFix=0;fixMic('cam');return}
  camMode=mode;
- const v=$('#camVid');v.srcObject=camStream;v.play?.().catch(()=>{});
+ const v=$('#camVid');v.srcObject=camStream;v.play?.().catch(()=>{});zoomLvl=1;hwZoom=false;v.style.transform='';$('#zoomRow').hidden=mode==='screen';
+ document.querySelectorAll('#zoomRow button').forEach(b=>b.classList.toggle('on',b.dataset.z==='1'));
  $('#camWrap').hidden=false;$('#camStart').hidden=true;$('#camLive').hidden=false;$('#autoWrap').hidden=false;
  $('#autoSnap').checked=mode==='screen';camStream.getVideoTracks()[0].onended=stopCam;
  prevSig=lastSig=null;stable=0;
@@ -547,6 +559,7 @@ function stopCam(){clearInterval(autoI);autoI=null;camStream?.getVideoTracks().f
  const v=$('#camVid');if(v)v.srcObject=null;$('#camWrap').hidden=true;$('#camStart').hidden=false;$('#camLive').hidden=true;$('#autoWrap').hidden=true}
 $('#camBtn').onclick=()=>{$('#camCard').hidden=false;if(!camStream)openCam('camera')};
 $('#scrBtn').onclick=()=>{if(!navigator.mediaDevices?.getDisplayMedia){toast('Screen capture works on a computer browser. Use Camera instead.',4000);return}openCam('screen')};
+$('#zoomRow').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)setZoom(+b.dataset.z)});
 $('#camOff').onclick=()=>{stopCam();$('#camCard').hidden=true};
 $('#snapBtn').onclick=async()=>{const v=$('#camVid');const t=tNow();const b=await frameBlob(v);if(b){lastSig=sig(v);storeSlide(b,t)}};
 $('#upBtn').onclick=()=>{if(IOS&&S?.status==='recording')toast('Tip: the Camera button keeps recording smoother. The photo picker can pause the mic for a moment.',3500);$('#upIn').click()};
@@ -571,15 +584,15 @@ function analyze(){
  const f=S.frames,n=f.length;
  if(!n)return{keep:[],act:new Uint8Array(0)};
  const sorted=Int16Array.from(f).sort(),floor=sorted[Math.floor(n*.15)]/10;
- const thr=floor+{gentle:4,normal:6,aggressive:9}[S.sens||'normal'];
+ const thr=floor+{gentle:2.5,normal:4,aggressive:7}[S.sens||'normal'];
  const act=new Uint8Array(n);for(let i=0;i<n;i++)act[i]=f[i]/10>thr?1:0;
- const d=new Uint8Array(n),H=6;for(let i=0;i<n;i++)if(act[i]){const a=Math.max(0,i-H),b=Math.min(n-1,i+H);for(let j=a;j<=b;j++)d[j]=1}
+ const d=new Uint8Array(n),H=10;for(let i=0;i<n;i++)if(act[i]){const a=Math.max(0,i-H),b=Math.min(n-1,i+H);for(let j=a;j<=b;j++)d[j]=1}
  const prot=new Uint8Array(n),fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS)));
  for(const q of questions())for(let j=fi(q.t);j<fi(q.end+25000);j++)prot[j]=1;
  const keep=new Uint8Array(n);let i=0;
  while(i<n){if(d[i]){keep[i]=1;i++;continue}let j=i;while(j<n&&!d[j])j++;const L=j-i;
-  if(L<=24){for(let k=i;k<j;k++)keep[k]=1}
-  else{for(let k=i;k<Math.min(j,i+5);k++)keep[k]=1;for(let k=Math.max(i,j-5);k<j;k++)keep[k]=1;for(let k=i;k<j;k++)if(prot[k])keep[k]=1}
+  if(L<=40){for(let k=i;k<j;k++)keep[k]=1}
+  else{for(let k=i;k<Math.min(j,i+8);k++)keep[k]=1;for(let k=Math.max(i,j-8);k<j;k++)keep[k]=1;for(let k=i;k<j;k++)if(prot[k])keep[k]=1}
   i=j}
  const segs=[];i=0;while(i<n){if(!keep[i]){i++;continue}let j=i;while(j<n&&keep[j])j++;segs.push([i*FR,Math.min(j*FR,S.samples)]);i=j}
  return{keep:segs,act};
@@ -620,7 +633,7 @@ function buildSents(){
  const flush=()=>{if(!buf.trim())return;const re=/[^.!?]+(?:[.!?]+["')\]]*|$)/g;let m;
   while((m=re.exec(buf))){const raw=m[0].trim();if(!raw)continue;let t=marks[0].t;for(const k of marks)if(k.at<=m.index)t=k.t;
    const whole=/^[A-Z0-9"'“]/.test(raw)&&/[.!?]["')\]]*$/.test(raw);const text=polish(clean(raw));if(!text)continue;
-   const w=text.split(/\s+/).length;out.push({t,text,raw,w,q:/\?["')\]]*$/.test(raw)&&w>=4&&w<=22&&QSTART.test(text),whole})}
+   const w=text.split(/\s+/).length;out.push({t,text,raw,w,q:(/\?["')\]]*$/.test(raw)||QFLAT.test(text))&&w>=4&&w<=22&&QSTART.test(text),whole})}
   buf='';marks=[]};
  for(const e of sp){const txt=clean(S.edits[e.id]!=null?S.edits[e.id]:e.text);if(!txt)continue;
   if(e.t-last>6000&&/[.!?]["')\]]*\s*$/.test(buf))flush();
@@ -629,6 +642,7 @@ function buildSents(){
  flush();return out}
 const META=/\b(today we|we're going to|we are going to|i'm going to|i am going to|let's|let me|any questions|you guys|raise your hand|next slide|this slide|go ahead|i want you to|can you see|can everyone|everyone see|good morning|good afternoon|welcome|thank you|thanks|see you|last time|right now|over here|click|turn to page)\b/i;
 const VAGUE=/^(it|this|that|these|those|they|he|she|there|here|which|who)\b/i;
+const QFLAT=/^(?:(?:so|and|okay|ok|now|well)[,\s]+)*(?:(?:what|why|how|who|which|where|when)\s+(?:is|are|was|were|do|does|did|would|should|could|can|will|makes|happens|causes|happened)\b|(?:what|who|how)'s\b|does anyone|can anyone|did anyone|anyone know|any questions|is there anyone|do you (?:know|think|remember))/i;
 const QSTART=/^(?:(?:so|and|but|now|okay|ok|well)[,\s]+)*(who|what|when|where|why|how|which|whose|is|are|was|were|do|does|did|can|could|would|should|will|has|have|any|anyone|anybody|isn't|aren't|don't|doesn't|didn't|can't|won't)\b/i;
 function buildPairs(){
  const P=[],n=A.act.length,fi=ms=>Math.max(0,Math.min(n,Math.round(ms/FMS))),used=new Set();S.fillAuto=S.fillAuto||{};
@@ -681,20 +695,40 @@ function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)retu
 async function ocrWorker(){if(ocrW)return ocrW;await loadScript('ocr/tesseract.min.js');
  const u=p=>new URL(p,location.href).href;
  ocrW=await Tesseract.createWorker('eng',1,{workerPath:u('ocr/worker.min.js'),corePath:u('ocr/core/'),langPath:u('ocr/lang'),gzip:true,workerBlobURL:false});return ocrW}
-async function prepImage(blob){const bm=await createImageBitmap(blob);const sc=Math.min(2,1800/bm.width);const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
- const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,c.width,c.height);const im=g.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256);let sum=0;
+// Find the projector screen in a photo taken from a seat: the largest bright, mostly solid region.
+function findScreen(bm){const W=240,H=Math.max(1,Math.round(bm.height*W/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);const d=g.getImageData(0,0,W,H).data,L=new Uint8Array(W*H);let sum=0;
+ for(let i=0;i<L.length;i++){L[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;sum+=L[i]}
+ const sorted=Uint8Array.from(L).sort(),thr=Math.max(sorted[Math.floor(L.length*.6)],sum/L.length+18);
+ const seen=new Uint8Array(L.length);let best=null;
+ for(let s0=0;s0<L.length;s0++){if(seen[s0]||L[s0]<thr)continue;const st=[s0];seen[s0]=1;let n=0,x0=W,y0=H,x1=0,y1=0;
+  while(st.length){const p=st.pop(),x=p%W,y=(p/W)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   for(const q of[p-1,p+1,p-W,p+W]){if(q<0||q>=L.length||seen[q])continue;if((q===p-1&&x===0)||(q===p+1&&x===W-1))continue;if(L[q]>=thr-12){seen[q]=1;st.push(q)}}}
+  if(!best||n>best.n)best={n,x0,y0,x1,y1}}
+ if(!best)return null;const bw=best.x1-best.x0+1,bh=best.y1-best.y0+1,frac=bw*bh/(W*H);
+ if(frac<.05||frac>.85||best.n/(bw*bh)<.45)return null;
+ const k=bm.width/W,m=.03;return{x:Math.max(0,(best.x0-bw*m)*k),y:Math.max(0,(best.y0-bh*m)*k),w:Math.min(bm.width,(bw*(1+2*m))*k),h:Math.min(bm.height,(bh*(1+2*m))*k)}}
+async function prepImage(blob){const bm=await createImageBitmap(blob);const r=findScreen(bm)||{x:0,y:0,w:bm.width,h:bm.height};
+ const sc=Math.min(4,2000/r.w);const c=document.createElement('canvas');c.width=Math.round(r.w*sc);c.height=Math.round(Math.min(r.h,bm.height-r.y)*sc);
+ const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(bm,r.x,r.y,r.w,c.height/sc,0,0,c.width,c.height);const im=g.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256);let sum=0;
  for(let i=0;i<d.length;i+=4){const y=(d[i]*3+d[i+1]*6+d[i+2])/10|0;d[i]=y;hist[y]++;sum+=y}
  const n=d.length/4,mean=sum/n;let lo=0,hi=255,acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*.02){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*.02){hi=v;break}}
  const inv=mean<110,span=Math.max(1,hi-lo);
  for(let i=0;i<d.length;i+=4){let y=(d[i]-lo)*255/span;y=y<0?0:y>255?255:y;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
  g.putImageData(im,0,0);return c}
-function parseOcr(data,H){
- let lines=(data.lines||[]).map(l=>({text:l.text.replace(/^[\s•·▪●◦\-–—*>»«©®°]+/,'').replace(/^[eoaO0c]\s+(?=[A-Z])/,'').replace(/\s+/g,' ').trim(),conf:l.confidence,y:l.bbox.y0,h:l.bbox.y1-l.bbox.y0,x:l.bbox.x0}))
-  .filter(l=>{const t=l.text,letters=(t.match(/[A-Za-z]/g)||[]).length;return l.conf>=55&&t.length>=3&&letters/t.length>=.6&&!/^(https?:|www\.)/i.test(t)&&!/^\d+$/.test(t)});
+function parseOcr(data,H,W=H*16/9){
+ let lines=(data.lines||[]).map(l=>({bul:/^\s*[•·▪●◦\-–—*>»«o]\s/.test(l.text),text:l.text.replace(/^[\s•·▪●◦\-–—*>»«©®°]+/,'').replace(/^[eoaO0c]\s+(?=[A-Z])/,'').replace(/\s+/g,' ').trim(),conf:l.confidence,y:l.bbox.y0,h:l.bbox.y1-l.bbox.y0,x:l.bbox.x0}))
+  .filter(l=>{const t=l.text,letters=(t.match(/[A-Za-z]/g)||[]).length;return l.conf>=45&&t.length>=3&&letters/t.length>=.6&&!/^(https?:|www\.)/i.test(t)&&!/^\d+$/.test(t)});
  if(!lines.length)return{title:'',lines:[]};
  const hs=lines.map(l=>l.h).sort((a,b)=>a-b),med=hs[hs.length>>1];
- const top=lines.filter(l=>l.y<H*.45).sort((a,b)=>b.h-a.h)[0];
- let title='';if(top&&top.h>=med*1.25){title=top.text;lines=lines.filter(l=>l!==top)}
+ // this class puts each slide's title in the top-left corner
+ const tl=lines.filter(l=>!l.bul&&l.y<H*.32&&l.x<W*.45&&/[A-Za-z]{3}/.test(l.text)).sort((a,b)=>a.y-b.y);
+ let top=tl[0];if(top){const near=tl.filter(l=>l.y<top.y+top.h*.6);top=near.sort((a,b)=>b.h-a.h)[0]}
+ const below=top&&lines.filter(l=>l!==top&&l.y>top.y);
+ if(top&&!(top.h>=med*1.12||(below.length&&below[0].y-top.y>top.h*1.6)||top.text.split(/\s+/).length<=6))top=null;
+ if(!top){const t2=lines.filter(l=>!l.bul&&l.y<H*.45).sort((a,b)=>b.h-a.h)[0];if(t2&&t2.h>=med*1.25)top=t2}
+ let title='';if(top){title=top.text;lines=lines.filter(l=>l!==top);
+  const nx=lines.find(l=>!l.bul&&l.y>top.y&&l.y<top.y+top.h*1.9&&Math.abs(l.h-top.h)<top.h*.2&&l.h>=med*1.12&&Math.abs(l.x-top.x)<W*.05);if(nx){title+=' '+nx.text;lines=lines.filter(l=>l!==nx)}}
  const out=[];for(const l of lines.sort((a,b)=>a.y-b.y)){const prev=out[out.length-1];
   if(prev&&/^[a-z(]/.test(l.text)&&!/[.:!?]$/.test(prev.text)&&Math.abs(l.x-prev.x)<40)prev.text+=' '+l.text;else out.push({...l})}
  return{title:title.replace(/[.:]+$/,''),lines:out.map(l=>l.text.replace(/\s+([,.;:])/g,'$1')).filter((t,i,a)=>a.indexOf(t)===i&&t.split(/\s+/).length>=2).slice(0,8)}}
@@ -704,7 +738,7 @@ async function readSlides(bar,msg){
  msg('Getting the slide reader ready…');const w=await ocrWorker();
  for(let i=0;i<todo.length;i++){const s=todo[i];bar(i/todo.length);msg(`Reading slide ${i+1} of ${todo.length}…`);
   const r=await get('images',s.img).catch(()=>null);if(!r){S.ocr[s.img]={title:'',lines:[]};continue}
-  try{const c=await prepImage(r.blob);const{data}=await w.recognize(c);S.ocr[s.img]=parseOcr(data,c.height)}catch(e){S.ocr[s.img]={title:'',lines:[],err:String(e)}}
+  try{const c=await prepImage(r.blob);const{data}=await w.recognize(c);S.ocr[s.img]=parseOcr(data,c.height,c.width)}catch(e){S.ocr[s.img]={title:'',lines:[],err:String(e)}}
   await save()}}
 
 function study(){
@@ -791,9 +825,9 @@ function studyMd(st){const L=[`# ${S.title}`,'',`_${metaLine()}_`,''],b=x=>`- ${
 
 /* ---------- review UI ---------- */
 async function openReview(id){
- S=await get('sessions',id);if(!S){toast('Session not found');return}
+ S=S&&S.id===id?S:await get('sessions',id);if(!S){toast('Session not found');return}
  show('review');showTab('study');$('#rTitle').textContent=S.title;$('#sens').value=S.sens||'normal';
- $('#asrModel').value=S.model&&S.model.endsWith('.en')?S.model:IOS?'Xenova/whisper-tiny.en':'Xenova/whisper-base.en';
+ $('#asrModel').value=S.model&&S.model.endsWith('.en')?S.model:defModel();
  $('#rSub').textContent=metaLine();$('#revTl').innerHTML='';$('#studyIn').innerHTML='<p class="muted">Loading…</p>';$('#rStats').innerHTML='';
  $('#spaceBox').hidden=true;$('#zipMsg').textContent='';zipBlob=null;zipStale=true;
  const chunks=S.audioRemoved?[]:(await pcmAll(id)).sort((a,b)=>a.i-b.i);let tot=0;for(const c of chunks)tot+=c.d.byteLength/2;
@@ -827,43 +861,79 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab
 /* ---------- the after-class pipeline ---------- */
 const STEPS=[['trim','Cutting silence'],['asr','Transcribing'],['ans','Listening again for quiet answers'],['ocr','Reading slides'],['notes','Writing notes'],['zip','Packing the ZIP']];
 function renderSteps(){const p=S.pipe||{};$('#steps').innerHTML=STEPS.map(([k,l])=>`<li class="${p[k]||''}">${esc(l)}</li>`).join('')}
-let asr=null,asrName=null;
-async function loadAsr(model,bar,msg){
- if(asr&&asrName===model)return asr;msg('Getting the speech model ready…');bar(0);
- const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
- T.env.allowLocalModels=false;const files={};
- const prog=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const[a,b]of Object.values(files)){l+=a;t+=b}bar(l/t);msg(`Downloading the speech model (one time only)… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}};
- try{T.env.backends.onnx.wasm.proxy=true;asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
- catch(e){T.env.backends.onnx.wasm.proxy=false;asr=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
- asrName=model;return asr}
-const asrOpts=()=>({return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+let asr=null,asrName=null,asrBusy=false;
+const defModel=()=>{try{const m=localStorage.getItem('nt-model');if(m)return m}catch{}return IOS?'Xenova/whisper-tiny.en':'Xenova/whisper-base.en'};
+async function loadAsr(model,bar=()=>{},msg=()=>{}){
+ if(asr&&asrName===model)return asr;
+ if(loadAsr.p&&loadAsr.m===model)return loadAsr.p;
+ loadAsr.m=model;loadAsr.p=(async()=>{msg('Getting the speech model ready…');bar(0);
+  const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
+  T.env.allowLocalModels=false;const files={};
+  const prog=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const[a,b]of Object.values(files)){l+=a;t+=b}bar(l/t);msg(`Downloading the speech model (one time only)… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}};
+  let a;try{T.env.backends.onnx.wasm.proxy=true;a=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
+  catch(e){T.env.backends.onnx.wasm.proxy=false;a=await T.pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback:prog})}
+  asr=a;asrName=model;return a})();
+ try{return await loadAsr.p}catch(e){loadAsr.p=null;throw e}}
+/* Quiet, monotone speakers: cut rumble and raise soft speech to an even level before Whisper hears it. */
+function evenOut(i16){
+ const n=i16.length,F=800,nf=Math.max(1,Math.ceil(n/F)),r=new Float32Array(nf);
+ for(let k=0;k<nf;k++){let s=0;const a=k*F,b=Math.min(n,a+F);for(let i=a;i<b;i++){const v=i16[i]/32768;s+=v*v}r[k]=Math.sqrt(s/Math.max(1,b-a))}
+ const floor=Float32Array.from(r).sort()[Math.floor(nf*.15)]||1e-4,sm=new Float32Array(nf);
+ for(let k=0;k<nf;k++){let s=0,c=0;for(let j=Math.max(0,k-5);j<=Math.min(nf-1,k+5);j++){s+=r[j];c++}sm[k]=s/c}
+ const g=new Float32Array(nf);for(let k=0;k<nf;k++)g[k]=Math.max(1,Math.min(30,.08/Math.max(sm[k],floor*2.5,1e-5)));
+ const f=new Float32Array(n);let xp=0,yp=0;const a=.97;
+ for(let i=0;i<n;i++){const x=i16[i]/32768;const y=a*(yp+x-xp);xp=x;yp=y;const k=Math.min(nf-1,(i/F)|0),kk=Math.min(nf-1,k+1),fr=(i%F)/F;
+  f[i]=Math.tanh(y*(g[k]*(1-fr)+g[kk]*fr))}
+ return f}
+const frameFloor=(a,b)=>{const f=S.frames;const s=f.slice(Math.max(0,a),Math.min(f.length,b));if(!s.length)return-900;return Int16Array.from(s).sort()[Math.floor(s.length*.05)]};
+// skip a piece only when it is plainly silent, so a quiet speaker who talks nonstop is never dropped
+function hasSpeech(a,b){const fa=Math.floor(a/FR),fb=Math.ceil(b/FR),fl=frameFloor(fa-2400,fb+2400);let c=0,mx=-2000;for(let k=fa;k<fb&&k<S.frames.length;k++){const v=S.frames[k];if(v>fl+30)c++;if(v>mx)mx=v}return c>=12||mx>-500}
+function pickCut(up,end,final){
+ const MAX=SR*28,MIN=SR*20;
+ if(end-up<=MAX)return final?end:null;
+ const hi=Math.min(end-SR/5,up+MAX);if(hi<up+MIN)return final?Math.min(end,up+MAX):null;
+ let best=Math.floor((up+MIN)/FR),bv=1e9;for(let k=Math.floor((up+MIN)/FR);k<Math.floor(hi/FR);k++){const v=S.frames[k]??0;if(v<bv){bv=v;best=k}}
+ return Math.min(end,(best+1)*FR)}
+async function asrPiece(i16,start){
+ const out=await asr(evenOut(i16),{return_timestamps:true});
+ for(const c of out.chunks||[{text:out.text,timestamp:[0]}]){const txt=clean(c.text);if(!txt||HALL.test(txt))continue;
+  S.events.push({id:uid(),at:Date.now(),kind:'speech',src:'asr',t:Math.round((start/SR+(c.timestamp?.[0]||0))*1000),text:txt,q:/[?？]\s*$/.test(txt)})}}
+/* while recording: transcribe each ~25 s of audio as soon as it's captured, so little is left after Stop */
+let tail=[],tailStart=0,tailN=0,bgOff=false,bgI=null;
+function tailPush(a){if(bgOff||!S||S.live)return;tail.push(a);tailN+=a.length;
+ if(!asr&&tailN>SR*900){tail=[];tailN=0;bgOff=true;$('#asrNote').textContent=''}}
+function tailTake(a,b){const out=new Int16Array(Math.max(0,b-a)),keep=[];let pos=tailStart;
+ for(const ch of tail){const s=pos,e=pos+ch.length,x=Math.max(s,a),y=Math.min(e,b);if(y>x)out.set(ch.subarray(x-s,y-s),x-a);if(e>b)keep.push(s>=b?ch:ch.subarray(b-s));pos=e}
+ tail=keep;tailStart=b;tailN=keep.reduce((t,c)=>t+c.length,0);return out}
+function bgStart(){tail=[];tailN=0;tailStart=S.samples;S.asrUpTo=S.live?null:S.samples;bgOff=!!S.live;clearInterval(bgI);if(bgOff){$('#asrNote').textContent='';return}
+ $('#asrNote').textContent='Getting transcription ready…';
+ loadAsr(S.model=defModel()).then(()=>{if(S&&S.status!=='done'&&!bgOff)$('#asrNote').textContent='Transcribing as you go'})
+  .catch(()=>{$('#asrNote').textContent='Transcription will run after you stop';});
+ bgI=setInterval(bgStep,2000)}
+async function bgStep(){
+ if(!S||S.status!=='recording'||paused||asrBusy||!asr||bgOff||document.visibilityState!=='visible')return;
+ const up=S.asrUpTo,cut=pickCut(up,S.samples,false);if(!cut)return;
+ asrBusy=true;try{const pcm=tailTake(up,cut);if(hasSpeech(up,cut))await asrPiece(pcm,up);S.asrUpTo=cut;saveSoon()}catch(e){console.warn(e)}asrBusy=false}
+const asrIdle=async()=>{while(asrBusy)await new Promise(r=>setTimeout(r,200))};
 async function transcribe(bar,msg){
- const model=$('#asrModel').value;S.model=model;await loadAsr(model,bar,msg);
- const cond=cut(A.keep),total=cond.length,PIECE=SR*90;if(!total)return;
- let start=S.asrPartial&&S.asrModel===model&&S.asrSens===S.sens?S.asrDone||0:0;
- if(!start){for(const e of S.events)if(e.kind==='speech'&&!e.del&&e.src==='asr'){e.del=true;delete S.edits[e.id]}
-  if(S.events.some(e=>e.kind==='speech'&&!e.del&&e.src!=='asr'))for(const e of S.events)if(e.kind==='speech'&&e.src!=='asr')e.del=true;S.asrDone=0}
- S.asrPartial=true;S.asrModel=model;S.asrSens=S.sens;await save();
- const t0=Date.now(),startAt=start;
- for(let off=start;off<total;off+=PIECE){
-  const end=Math.min(total,off+PIECE),f=new Float32Array(end-off);for(let i=0;i<f.length;i++)f[i]=cond[off+i]/32768;
-  const out=await asr(f,asrOpts(model));
-  for(const c of out.chunks||[{text:out.text,timestamp:[0]}]){const txt=clean(c.text);if(!txt||HALL.test(txt))continue;
-   const cms=(off/SR+(c.timestamp?.[0]||0))*1000;S.events.push({id:uid(),at:Date.now(),kind:'speech',src:'asr',t:Math.round(unmap(cms)),text:txt,q:/[?？]\s*$/.test(txt)&&txt.split(/\s+/).length>=4})}
-  S.asrDone=end;await save();
-  const done=(end-startAt)/Math.max(1,total-startAt),el=(Date.now()-t0)/1000,left=done>0?el/done-el:0;
-  bar(end/total);msg(`Transcribing… ${fmt(end/SR*1000)} of ${fmt(total/SR*1000)}${done>.04?` · about ${Math.max(1,Math.round(left/60))} min left`:''}`);
-  SENTS=buildSents();PAIRS=buildPairs();renderAll();
- }
- S.asrPartial=false;S.events.sort((a,b)=>a.t-b.t);await save()}
+ await asrIdle();
+ const model=$('#asrModel').value;
+ if(S.asrUpTo==null||S.asrPartial&&S.asrUpTo==null||(S.asrModel&&S.asrModel!==model&&S.redo)){
+  for(const e of S.events)if(e.kind==='speech'&&!e.del){e.del=true;delete S.edits[e.id]}S.asrUpTo=0}
+ delete S.redo;
+ await loadAsr(model,bar,msg);S.model=S.asrModel=model;S.asrPartial=true;await save();
+ const total=Math.min(S.samples,PCM.length);let up=S.asrUpTo||0;const t0=Date.now(),startAt=up;
+ while(up<total-SR/2){const cut=pickCut(up,total,true);if(hasSpeech(up,cut))await asrPiece(PCM.subarray(up,cut),up);up=cut;S.asrUpTo=up;await save();
+  const done=(up-startAt)/Math.max(1,total-startAt),el=(Date.now()-t0)/1000,left=done>0?el/done-el:0;
+  bar(done);msg(`Transcribing the last ${fmt((total-up)/SR*1000)}${done>.05?` · about ${Math.max(1,Math.round(left/60))} min left`:''}`);
+  SENTS=buildSents();PAIRS=buildPairs();renderAll()}
+ S.asrUpTo=total;S.asrPartial=false;S.events.sort((a,b)=>a.t-b.t);await save()}
 async function relisten(bar,msg){
  const todo=PAIRS.filter(p=>p.needsListen&&S.fills[p.key]==null);
  for(let i=0;i<todo.length;i++){const p=todo[i];bar(i/todo.length);msg(`Listening again for quiet answer ${i+1} of ${todo.length}…`);
   const a=Math.max(0,Math.round(p.qEnd*SR/1000)),b=Math.min(PCM.length,a+SR*20);if(b-a<SR)continue;
   let ss=0,pk=1;for(let k=a;k<b;k++){const v=Math.abs(PCM[k]);ss+=v*v;if(v>pk)pk=v}
-  const rms=Math.sqrt(ss/(b-a))/32768,g=Math.max(1,Math.min(40,.08/(rms+1e-6),.95*32768/pk));
-  const f=new Float32Array(b-a);for(let k=0;k<f.length;k++){const v=PCM[a+k]/32768*g;f[k]=v>1?1:v<-1?-1:v}
-  const out=await asr(f,{...asrOpts(asrName),return_timestamps:false});const txt=polish(clean(out.text));
+  const out=await asr(evenOut(PCM.subarray(a,b)),{return_timestamps:false});const txt=polish(clean(out.text));
   S.fills[p.key]=txt.split(/\s+/).length>=2&&!HALL.test(txt)?txt:'';S.fillAuto[p.key]=true}
  await save()}
 async function runPipeline(force){
@@ -888,7 +958,8 @@ async function runPipeline(force){
  try{wake?.release()}catch{}}
 $('#pipeRetry').onclick=()=>runPipeline();
 $('#redoBtn').onclick=()=>{const b=$('#redoBtn');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: this replaces the transcript';setTimeout(()=>{delete b.dataset.armed;b.textContent='Redo transcript and notes'},4000);return}
- delete b.dataset.armed;b.textContent='Redo transcript and notes';for(const k in S.fillAuto||{})if(S.fillAuto[k])delete S.fills[k];S.asrPartial=false;showTab('study');window.scrollTo(0,0);runPipeline(true)};
+ delete b.dataset.armed;b.textContent='Redo transcript and notes';for(const k in S.fillAuto||{})if(S.fillAuto[k])delete S.fills[k];S.asrUpTo=null;S.asrPartial=false;showTab('study');window.scrollTo(0,0);runPipeline(true)};
+$('#asrModel').onchange=()=>{try{localStorage.setItem('nt-model',$('#asrModel').value)}catch{}};
 $('#sens').onchange=()=>{S.sens=$('#sens').value;zipStale=true;save();recompute(true)};
 $('#clipLen').onchange=()=>{zipStale=true};$('#incFull').onchange=()=>{zipStale=true};
 $('#rTitle').addEventListener('blur',()=>{const v=$('#rTitle').textContent.trim();if(v&&v!==S.title){S.title=v;zipStale=true;save();renderAll()}});
