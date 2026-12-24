@@ -212,6 +212,9 @@ select{background:var(--fill)}
 .sheet .mi ul{margin-top:2px}.sheet .mi li{margin:4px 0}
 .sheet li.sl{font-weight:500}
 .sheet li.star::marker{color:var(--red)}.sheet li.star b{color:var(--red);font-weight:600}
+.sheet .take{background:light-dark(#eef5ff,#0d1b30);border-radius:12px;padding:2px 14px 8px;margin:4px 0 6px}.sheet .take h2{margin-top:12px}
+.sheet .terms2{margin:0}.sheet .terms2 dt{font-weight:600;margin-top:8px}.sheet .terms2 dd{margin:2px 0 0;color:var(--ink)}
+.sheet .practice{padding-left:22px}.sheet .practice li{margin:10px 0}.sheet .practice .ans{display:block;color:var(--mute);margin-top:2px}
 .sheet .note{background:var(--fill);border-radius:10px;padding:10px 12px;color:var(--mute);font-size:15px}
 .sheet .sfoot{color:var(--mute);font-size:13px;margin-top:26px}
 .sheet .q-auto{font-size:13px;color:var(--mute)}
@@ -355,6 +358,8 @@ select{background:var(--fill)}
     <div style="align-self:end"><button class="btn sm" id="redoBtn" style="width:100%">Redo transcript</button></div>
    </div>
    <label class="chk"><input type="checkbox" id="incFull"> Add the untrimmed recording to the ZIP</label>
+   <label class="chk"><input type="checkbox" id="bigWriter"> Use the larger notes writer (better wording, 2 GB download, slower)</label>
+   <button class="btn sm" id="rewriteBtn" style="margin-top:10px">Rewrite study notes</button>
   </details></div></section>
  </div>
 </main>
@@ -898,7 +903,14 @@ function study(){
  const terms=[...Object.entries(bi).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]),
   ...Object.entries(tf).filter(x=>x[1]>=3).sort((a,b)=>b[1]*idf(b[0])-a[1]*idf(a[0])).map(x=>x[0])]
   .filter((w,i,arr)=>arr.indexOf(w)===i&&!arr.some((o,j)=>j<i&&o.split(' ').includes(w))).slice(0,12);
- return{X,dur,groups,todo,defs,qa,terms,notes,autoFlag,hasText:SENTS.length>0,hasOcr}}
+ let ai=null;
+ if(S.ai&&S.ai.secs){const gs=writerSections().map(x=>{const a=S.ai.secs[x.key];if(!a)return null;
+   const stars=flags.filter(f=>f.t>=x.t&&f.t<x.end&&(f.text||'').trim()&&!X.todoTags.includes(f.tag)).map(f=>({t:f.t,tag:f.tag,text:f.text.trim()}));
+   return{t:x.t,slide:x.slide,label:(x.slide&&slideTitle(x.slide))||a.heading||(x.slide?`Slide ${x.slide.n}`:fmt(x.t)),points:a.points||[],stars}}).filter(Boolean);
+  const termsA=[],seen=new Set();for(const g of Object.values(S.ai.secs))for(const t of g.terms||[]){const k=(t.term||'').toLowerCase();if(k&&!seen.has(k)){seen.add(k);termsA.push(t)}}
+  const todoA=[...flags.filter(f=>X.todoTags.includes(f.tag)).map(f=>({t:f.t,text:(f.text||'').trim()||autoFlag[f.id]||'Flagged as a to-do'})),...writerSections().flatMap(x=>(S.ai.secs[x.key]?.todo||[]).map(t=>({t:x.t,text:t})))];
+  ai={groups:gs,takeaways:S.ai.takeaways||[],practice:S.ai.practice||[],qa:S.ai.qa||[],terms:termsA,todo:todoA}}
+ return{X,dur,groups,todo,defs,qa,terms,notes,autoFlag,hasText:SENTS.length>0,hasOcr,ai}}
 function metaLine(){return[new Date(S.created).toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'}),fmt(S.samples/SR*1000)+' recorded'].filter(Boolean).join(' · ')}
 function studyHTML(st,o={}){
  const tm=t=>o.app?`<button class="tm" data-seek="${t}">${fmt(t)}</button>`:`<span class="tm">${fmt(t)}</span>`;
@@ -906,6 +918,16 @@ function studyHTML(st,o={}){
  const h=(c,t)=>`<h2 class="${c}">${esc(t)}</h2>`;
  const slideTag=s=>!s?'':o.app?`<button class="stag" data-slideimg="${esc(s.img)}">Slide ${s.n}</button>`:`<span class="stag">Slide ${s.n}</span>`;
  let x=`<article class="sheet"><h1>${esc(S.title)}</h1><p class="smeta">${esc(metaLine())}</p>`;
+ if(o.app&&!piping&&notesStale())x+=`<p class="note">You changed a slide or the transcript. <button class="btn sm" id="updNotes">Update notes</button></p>`;
+ if(st.ai){const A2=st.ai;
+  if(A2.takeaways.length)x+=`<div class="take">${h('s-sum','Key takeaways')}<ul>${A2.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  if(A2.groups.length){x+=h('s-sum','Notes');for(const g of A2.groups){x+=`<section class="mi"><h3>${slideTag(g.slide)}${esc(g.label)} ${tm(g.t)}</h3><ul>`+g.points.map(p=>`<li>${esc(p)}</li>`).join('')+g.stars.map(k=>`<li class="star"><b>${esc(k.tag)}:</b> ${esc(k.text)} ${tm(k.t)}</li>`).join('')+`</ul></section>`}}
+  if(A2.terms.length)x+=h('s-def','Key terms')+`<dl class="terms2">${A2.terms.map(t=>`<dt>${esc(t.term)}</dt><dd>${esc(t.meaning)}</dd>`).join('')}</dl>`;
+  if(A2.todo.length)x+=h('s-todo',st.X.todoName)+`<ul>${A2.todo.map(t=>`<li>${esc(t.text)} ${tm(t.t)}</li>`).join('')}</ul>`;
+  if(A2.qa.length)x+=h('s-qa','Questions from class')+`<dl class="qa">${A2.qa.map(p=>`<dt>${esc(p.q)}</dt><dd>${esc(p.a)}</dd>`).join('')}</dl>`;
+  if(A2.practice.length)x+=h('s-key','Test yourself')+`<ol class="practice">${A2.practice.map(p=>`<li><b>${esc(p.q)}</b><span class="ans">${esc(p.a)}</span></li>`).join('')}</ol>`;
+  if(st.notes.length)x+=h('s-qa','My notes')+`<ul>${st.notes.map(n=>li({t:n.t,text:n.text})).join('')}</ul>`;
+  return x+`<p class="sfoot">Written on this phone from the recording and slides. Times are minutes into the recording.</p></article>`}
  if(!st.hasText)x+=`<p class="note">${piping?'Still working. These notes fill in as the transcript finishes.':'No transcript yet, so these notes use only your slides, flags and notes.'}</p>`;
  if(st.groups.length){x+=h('s-sum','Main ideas');
   for(const g of st.groups){x+=`<section class="mi"><h3>${slideTag(g.slide)}${esc(g.label)} ${tm(g.t)}</h3><ul>`;
@@ -920,6 +942,15 @@ function studyHTML(st,o={}){
  if(st.notes.length)x+=h('s-qa','My notes')+`<ul>${st.notes.map(n=>li({t:n.t,text:n.text})).join('')}</ul>`;
  return x+`<p class="sfoot">Times are minutes into the recording. Slide photos, the full transcript and audio are in the ZIP.</p></article>`}
 function studyMd(st){const L=[`# ${S.title}`,'',`_${metaLine()}_`,''],b=x=>`- ${x.text} [${fmt(x.t)}]`;
+ if(st.ai){const A2=st.ai;
+  if(A2.takeaways.length)L.push('## Key takeaways','',...A2.takeaways.map(t=>'- '+t),'');
+  if(A2.groups.length){L.push('## Notes','');for(const g of A2.groups)L.push(`### ${g.label} [${fmt(g.t)}]`,'',...g.points.map(p=>'- '+p),...g.stars.map(k=>`- **${k.tag}:** ${k.text}`),'')}
+  if(A2.terms.length)L.push('## Key terms','',...A2.terms.map(t=>`- **${t.term}:** ${t.meaning}`),'');
+  if(A2.todo.length)L.push(`## ${st.X.todoName}`,'',...A2.todo.map(t=>'- '+t.text),'');
+  if(A2.qa.length)L.push('## Questions from class','',...A2.qa.flatMap(p=>[`**Q:** ${p.q}`,'',`**A:** ${p.a}`,'']));
+  if(A2.practice.length)L.push('## Test yourself','',...A2.practice.flatMap((p,i)=>[`${i+1}. ${p.q}`,`   - Answer: ${p.a}`]),'');
+  if(st.notes.length)L.push('## My notes','',...st.notes.map(n=>b(n)),'');
+  return L.join('\n')}
  if(st.groups.length){L.push('## Main ideas','');for(const g of st.groups){L.push(`### ${g.slide?`Slide ${g.slide.n}: `:''}${g.label} [${fmt(g.t)}]`,'',...g.slideLines.map(l=>`- ${l}`),...g.stars.map(k=>`- **${k.tag}:** ${k.text||'(flagged)'} [${fmt(k.t)}]`),...g.points.map(b),'')}}
  if(st.qa.length)L.push('## Questions and answers','',...st.qa.flatMap(p=>[`**Q [${fmt(p.qt)}]:** ${p.q}`,'',`**A:** ${p.ans||'_No answer was heard._'}`,'']));
  if(st.todo.length)L.push(`## ${st.X.todoName}`,'',...st.todo.map(t=>b({t:t.t,text:t.text||'(flagged)'})),'');
@@ -941,7 +972,7 @@ async function openReview(id){
  if(S.status!=='done'){S.samples=tot;S.frames=S.frames.slice(0,Math.ceil(tot/FR));S.status='done';S.recovered=true;await save();toast('Recovered everything saved up to the interruption.',4000)}
  $('#playerBar').hidden=!!S.audioRemoved;$('#editCard').hidden=!!S.audioRemoved;
  recompute(true);
- if(!S.pipeDone||S.asrPartial||S.events.some(e=>e.kind==='slide'&&!e.del&&!(S.ocr||{})[e.img])){if(S.pipe)delete S.pipe.zip;runPipeline()}else $('#pipe').hidden=true;
+ if(!S.pipeDone||S.asrPartial||S.events.some(e=>e.kind==='slide'&&!e.del&&!(S.ocr||{})[e.img])||(!S.ai&&SENTS.length&&!(S.aiFailAt&&Date.now()-S.aiFailAt<3600e3))){if(S.pipe)delete S.pipe.zip;runPipeline()}else $('#pipe').hidden=true;
 }
 function recompute(audio){
  A=analyze();SENTS=buildSents();PAIRS=buildPairs();
@@ -965,8 +996,77 @@ function showTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.tog
  if(t==='slides'&&S)renderSlides();if(t==='tl')requestAnimationFrame(drawP)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
+/* ---------- on-device study-notes writer (a small open model running on the phone's graphics chip) ---------- */
+let llm=null,llmName=null;
+const MOCK=/[?&]mockllm\b/.test(location.search);
+async function llmModel(){if(MOCK)return'mock';try{const ad=await navigator.gpu?.requestAdapter();if(!ad)return null;const f16=ad.features.has('shader-f16');let big=false;try{big=localStorage.getItem('nt-writer')==='big'}catch{}
+ return big?(f16?'Qwen2.5-3B-Instruct-q4f16_1-MLC':'Qwen2.5-3B-Instruct-q4f32_1-MLC'):(f16?'Qwen3-1.7B-q4f16_1-MLC':'Qwen3-1.7B-q4f32_1-MLC')}catch{return null}}
+async function loadLlm(bar,msg){const id=await llmModel();if(!id)throw new Error("this browser can't run the notes writer (WebGPU is off)");if(llm&&llmName===id)return llm;
+ if(id==='mock'){llm={chat:{completions:{create:async r=>{const u=r.messages[r.messages.length-1].content;await new Promise(z=>setTimeout(z,150));
+   const j=/"takeaways"/.test(u)?{takeaways:['Clean, stocked displays drive specialty sales.','Customers decide within seconds whether to engage.'],practice:[{q:'How fast do customers decide whether to walk in?',a:'About 7 seconds.'}],qa:[]}
+   :{heading:(u.match(/Slide title: (.+)/)||[])[1]?.replace('(none)','Overview')||'Overview',points:['Focal points pull the eye into a display.','Lighting creates contrast and sets the mood.','Rotate window displays every two weeks.'],terms:[{term:'Markdown',meaning:'A permanent price cut to clear slow inventory.'}],todo:/homework/i.test(u)?['Read chapter 4 on store layout; quiz next Thursday.']:[]};
+   return{choices:[{message:{content:JSON.stringify(j)}}]}}}}};llmName=id;return llm}
+ try{await asr?.dispose?.()}catch{}asr=null;asrName=null;loadAsr.p=null;// free memory used by transcription
+ const W=await import(new URL('llm/web-llm.js',location.href).href);msg('Getting the notes writer ready…');bar(0);
+ llm=await W.CreateWebWorkerMLCEngine(new Worker(new URL('llm/worker.js',location.href),{type:'module'}),id,{initProgressCallback:r=>{const p=r.progress||0;bar(p);
+  msg(/fetch|download|param/i.test(r.text||'')&&p<1?`Downloading the notes writer (one time only)… ${Math.round(p*100)}%`:'Getting the notes writer ready…')}});
+ llmName=id;return llm}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+// The class split into parts: one per slide (or a few minutes each when there are no slides), with what was said, shown and flagged.
+function writerSections(){const evs=S.events.filter(e=>!e.del),dur=S.samples/SR*1000,OCR=S.ocr||{};
+ const slides=evs.filter(e=>e.kind==='slide').sort((a,b)=>a.t-b.t);let bounds=slides.map(s=>({t:s.t,slide:s}));
+ if(!bounds.length){const L=Math.max(240000,dur/8);for(let t=0;t<dur;t+=L)bounds.push({t,slide:null})}else if(bounds[0].t>60000)bounds.unshift({t:0,slide:null});
+ if(!bounds.length)bounds=[{t:0,slide:null}];
+ return bounds.map((b,i)=>{const end=bounds[i+1]?.t??Infinity,sl=b.slide;
+  const typed=sl&&(S.slideText||{})[sl.img];const lines=sl?(typed!=null?typed.split(/\n+/).map(x=>x.trim()).filter(Boolean):(OCR[sl.img]?.lines||[])):[];
+  const title=sl?slideTitle(sl):'';const said=SENTS.filter(s=>s.t>=b.t&&s.t<end).map(s=>s.text).join(' ');
+  const flags=evs.filter(e=>(e.kind==='flag'&&e.tag!==Q_TAG||e.kind==='note')&&e.t>=b.t&&e.t<end).map(e=>(e.kind==='note'?'Note: ':e.tag+': ')+(e.text||ST?.autoFlag?.[e.id]||'(no note)'));
+  const key=sl?sl.img:'t'+Math.round(b.t/1000);
+  return{key,t:b.t,end,slide:sl,title,lines,said,flags,h:hashStr([title,lines.join('|'),said,flags.join('|')].join('§'))}})
+  .filter(x=>x.slide||x.said.split(/\s+/).length>=25||x.flags.length)}
+const SYS=`You are an expert note-taker preparing a student's study notes for a test.
+Turn the class material into clean, accurate notes. Rules:
+- Use only facts from the material. Do not invent anything.
+- The transcript is from speech recognition and has mistakes. Fix obvious ones using the slide and context; skip parts you can't make sense of.
+- Leave out greetings, stories, jokes, repetition, filler and classroom chatter.
+- Each point is one short, complete, plain-language statement (under 20 words). No "the instructor said".
+- Keep numbers, names, steps, rules and definitions exactly.`;
+async function ask(user,schema,maxTok){const r=await llm.chat.completions.create({messages:[{role:'system',content:SYS},{role:'user',content:user+'\n/no_think'}],temperature:.2,max_tokens:maxTok,
+  response_format:{type:'json_object',schema:JSON.stringify(schema)},extra_body:{enable_thinking:false}});
+ const t=(r.choices?.[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+const SEC_SCHEMA={type:'object',properties:{heading:{type:'string'},points:{type:'array',items:{type:'string'},maxItems:7},terms:{type:'array',items:{type:'object',properties:{term:{type:'string'},meaning:{type:'string'}},required:['term','meaning']},maxItems:4},todo:{type:'array',items:{type:'string'},maxItems:4}},required:['heading','points','terms','todo']};
+const SUM_SCHEMA={type:'object',properties:{takeaways:{type:'array',items:{type:'string'},maxItems:6},practice:{type:'array',items:{type:'object',properties:{q:{type:'string'},a:{type:'string'}},required:['q','a']},maxItems:6},qa:{type:'array',items:{type:'object',properties:{q:{type:'string'},a:{type:'string'}},required:['q','a']},maxItems:8}},required:['takeaways','practice','qa']};
+const words=(t,n)=>{const w=t.split(/\s+/);return w.length<=n?t:w.slice(0,n).join(' ')};
+async function writeNotes(bar,msg,force){
+ const secs=writerSections();if(!secs.length)return;
+ await loadLlm(bar,msg);const ai=S.ai=(!force&&S.ai&&S.ai.model===llmName)?S.ai:{model:llmName,secs:{}};
+ const todo=secs.filter(x=>ai.secs[x.key]?.h!==x.h);
+ for(let i=0;i<todo.length;i++){const x=todo[i];bar(i/(todo.length+1));msg(`Writing study notes: part ${i+1} of ${todo.length}…`);
+  const parts=[];const w=x.said.split(/\s+/);for(let o=0;o<Math.max(1,w.length);o+=1500)parts.push(w.slice(o,o+1500).join(' '));
+  let out={heading:'',points:[],terms:[],todo:[]};
+  for(const said of parts){const u=`Slide title: ${x.title||'(none)'}
+Text on the slide:
+${x.lines.length?x.lines.map(l=>'- '+l).join('\n'):'(none)'}
+${x.flags.length?'Marked by the student as important:\n'+x.flags.map(f=>'- '+words(f,40)).join('\n')+'\n':''}What was said while this was up (speech recognition, may contain errors):
+"""${said||'(nothing)'}"""
+Write the study notes for this part as JSON: "heading" (the slide title if there is one, otherwise a short topic name), "points" (3-6 key study points, most important first), "terms" (key terms the material defines, with a short meaning; empty if none), "todo" (assignments, deadlines or action items mentioned; empty if none).`;
+   try{const j=await ask(u,SEC_SCHEMA,520);out.heading=out.heading||j.heading||'';for(const p of j.points||[])if(p&&!out.points.some(q=>jac(q,p)>.6))out.points.push(p);
+    for(const t of j.terms||[])if(t.term&&!out.terms.some(q=>q.term.toLowerCase()===t.term.toLowerCase()))out.terms.push(t);for(const t of j.todo||[])if(t)out.todo.push(t)}catch(e){console.warn(e)}}
+  out.points=out.points.slice(0,7);ai.secs[x.key]={...out,h:x.h};await save();SENTS=SENTS;renderAll()}
+ // whole-class pass: key takeaways, practice questions, and the class's own questions cleaned up
+ msg('Writing key takeaways and practice questions…');bar(todo.length/(todo.length+1));
+ const outline=secs.map(x=>{const a=ai.secs[x.key];return a?`## ${x.title||a.heading}\n`+a.points.map(p=>'- '+p).join('\n'):''}).filter(Boolean).join('\n');
+ const qa=PAIRS.filter(p=>p.ans||p.flag).slice(0,8).map(p=>`Q: ${words(p.q,40)}\nA: ${words(p.ans||'(not heard)',60)}`).join('\n');
+ try{const j=await ask(`Study notes so far:
+${words(outline,1800)}
+${qa?'\nQuestions asked in class with the answers heard (may contain errors):\n'+qa+'\n':''}
+Return JSON: "takeaways" (4-6 most important things to remember for the test), "practice" (4-6 short test-style questions with brief answers, based only on the notes), "qa" (the class questions above rewritten clearly with their answers; leave out any that make no sense; empty if none).`,SUM_SCHEMA,700);
+  ai.takeaways=j.takeaways||[];ai.practice=j.practice||[];ai.qa=j.qa||[]}catch(e){console.warn(e)}
+ ai.at=Date.now();ai.sig=secs.map(x=>x.h).join('.');await save()}
+const notesStale=()=>!!(S.ai&&S.ai.sig&&writerSections().map(x=>x.h).join('.')!==S.ai.sig);
+
 /* ---------- the after-class pipeline ---------- */
-const STEPS=[['trim','Cutting silence'],['asr','Transcribing'],['ans','Listening again for quiet answers'],['ocr','Reading slides'],['notes','Writing notes'],['zip','Packing the ZIP']];
+const STEPS=[['trim','Cutting silence'],['asr','Transcribing'],['ans','Listening again for quiet answers'],['ocr','Reading slides'],['notes','Writing study notes'],['zip','Packing the ZIP']];
 function renderSteps(){const p=S.pipe||{};$('#steps').innerHTML=STEPS.map(([k,l])=>`<li class="${p[k]||''}">${esc(l)}</li>`).join('')}
 let asr=null,asrName=null,asrBusy=false;
 const defModel=()=>{try{const m=localStorage.getItem('nt-model');if(m)return m}catch{}return'Xenova/whisper-base.en'};
@@ -1061,17 +1161,23 @@ async function runPipeline(force){
  if(p.asr==='done'&&p.ans!=='done'&&asr){set('ans','now');try{await relisten(bar,msg);set('ans','done')}catch(e){set('ans','fail')}}
  else if(p.asr==='done'&&p.ans!=='done'&&!PAIRS.some(x=>x.needsListen))set('ans','done');
  if(p.ocr!=='done'){set('ocr','now');try{await readSlides(bar,msg);set('ocr','done')}catch(e){set('ocr','fail');msg("Couldn't read the slides: "+(e.message||e))}}
- recompute(false);set('notes','done');
+ recompute(false);
+ if(!S.ai&&p.notes==='done'&&!(S.aiFailAt&&Date.now()-S.aiFailAt<3600e3))delete p.notes;
+ if(p.notes!=='done'){set('notes','now');try{await writeNotes(bar,msg);set('notes','done');delete S.aiFailAt}catch(e){set('notes','fail');S.aiFailAt=Date.now();p.notesErr=String(e.message||e);msg("Couldn't write study notes: "+(e.message||e))}}
+ recompute(false);
  set('zip','now');try{await buildZip(bar,msg);set('zip','done')}catch(e){set('zip','fail');msg('Packing failed: '+e.message)}
  S.pipeDone=true;await save();piping=false;renderAll();
  const failed=STEPS.some(([k])=>p[k]!=='done');bar(1);
  $('#pipeHead').textContent=failed?'Notes ready, one step skipped':'Notes ready';
- if(failed){$('#pipeRetry').hidden=false;if(p.asr==='fail')msg('The transcript step needs an internet connection the first time, to download the speech model. Notes below use your flags, slides and notes for now.')}
+ if(failed){$('#pipeRetry').hidden=false;if(p.notes==='fail')msg('The study-notes writer needs Wi-Fi the first time, to download it (about 1 GB). Basic notes are below for now. '+(p.notesErr?'('+p.notesErr+')':''));else if(p.asr==='fail')msg('The transcript step needs an internet connection the first time, to download the speech model. Notes below use your flags, slides and notes for now.')}
  else{msg('Done.');setTimeout(()=>{if(!piping)$('#pipe').hidden=true},2500)}
  try{wake?.release()}catch{}}
 $('#pipeRetry').onclick=()=>runPipeline();
 $('#redoBtn').onclick=()=>{const b=$('#redoBtn');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: this replaces the transcript';setTimeout(()=>{delete b.dataset.armed;b.textContent='Redo transcript and notes'},4000);return}
  delete b.dataset.armed;b.textContent='Redo transcript and notes';for(const k in S.fillAuto||{})if(S.fillAuto[k])delete S.fills[k];S.asrUpTo=null;S.asrPartial=false;showTab('study');window.scrollTo(0,0);runPipeline(true)};
+try{$('#bigWriter').checked=localStorage.getItem('nt-writer')==='big'}catch{}
+$('#bigWriter').onchange=()=>{try{localStorage.setItem('nt-writer',$('#bigWriter').checked?'big':'small')}catch{}};
+$('#rewriteBtn').onclick=()=>{if(S.pipe){delete S.pipe.notes;delete S.pipe.zip}S.ai=null;showTab('study');window.scrollTo(0,0);runPipeline()};
 $('#asrModel').onchange=()=>{try{localStorage.setItem('nt-model',$('#asrModel').value)}catch{}};
 $('#sens').onchange=()=>{S.sens=$('#sens').value;zipStale=true;save();recompute(true)};
 $('#clipLen').onchange=()=>{zipStale=true};$('#incFull').onchange=()=>{zipStale=true};
@@ -1082,6 +1188,7 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!S||$('#review').hi
  else if(t.dataset?.edit||t.dataset?.ev){zipStale=true;setTimeout(()=>{SENTS=buildSents();PAIRS=buildPairs();ST=study();$('#studyIn').innerHTML=studyHTML(ST,{app:true});fillImgs($('#studyIn'))},900)}});
 document.addEventListener('click',e=>{
  const s=e.target.closest('[data-seek]');if(s&&A&&!S.audioRemoved){seekTo(+s.dataset.seek-1500,true)}
+ if(e.target.closest('#updNotes')&&S){if(S.pipe){delete S.pipe.notes;delete S.pipe.zip}runPipeline();return}
  const sb=e.target.closest('[data-slideimg]');if(sb){const u=urls.get(sb.dataset.slideimg);const open=src=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)};
   if(u)open(u);else get('images',sb.dataset.slideimg).then(r=>{if(r){const v=URL.createObjectURL(r.blob);urls.set(sb.dataset.slideimg,v);open(v)}});return}
  const im=e.target.closest('.thumb,.sthumb');if(im){const src=im.tagName==='IMG'?im.src:im.querySelector('img').src;if(src){const d=document.createElement('div');d.className='lb';d.innerHTML='<img alt="Slide">';d.firstChild.src=src;d.onclick=()=>d.remove();document.body.append(d)}}
